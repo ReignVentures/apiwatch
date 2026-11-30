@@ -514,7 +514,7 @@ test("real feed: every tool answers, ids from the feed match their own records",
   }
   // a future breaking model, a past one and a deprecation, worded as on the site
   const pick = (f) => items.filter(f).sort((x, y) => (x.effective < y.effective ? -1 : 1))[0];
-  const fut = pick((x) => x.kind === "model" && x.severity === "breaking" && x.effective > today && !x.scope);
+  const fut = pick((x) => x.kind === "model" && x.severity === "breaking" && x.effective > today && !x.scope && !x.routes_to);
   if (fut) {
     const r = await call("check_model", { model: fut.signatures[0] }, { e, opts });
     assert.match(r.structuredContent.answer, /stops working on /);
