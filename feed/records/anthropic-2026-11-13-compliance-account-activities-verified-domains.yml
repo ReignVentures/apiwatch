@@ -1,0 +1,46 @@
+# Authored 2026-12-01 by an author agent from lead #77 (GitHub issue, release notes, November 13, 2026).
+# 2026-12-01: dropped the source's example of an unverifiable consumer mail domain (it trips the public export's banned-term guard); no other change.
+# Independent review (docs/REVIEW.md) on 2026-12-01: pass, no corrections. Checked against the Compliance Activity Feed docs and the Nov 13 release note.
+# No request fails: fewer account-level activities come back for members off verified domains, so this is silent.
+# Signatures are the activity type strings listed under "Activities that belong to an account". Scoped like
+# anthropic-2026-09-24-compliance-activity-names-removed: the file must name the endpoint (compliance/activities, or v1/compliance plus activit).
+# account_deleted / user_logged_out are generic-looking names; the endpoint context keeps them to Activity Feed consumers.
+# Not covered by the change: user_consent_recorded / claude_user_settings_updated activities that carry an organization_id, and sso_login_* sign-ins.
+id: anthropic-2026-11-13-compliance-account-activities-verified-domains
+vendor: Anthropic
+surface: Compliance API GET /v1/compliance/activities — account-level activities (organization_id null) for members on unverified email domains
+kind: rest
+severity: silent
+effective: '2026-11-13'
+summary: Since about 17:00 UTC on November 13, 2026 the Compliance API Activity Feed records account-level activities (email-link and social sign-ins, sign-outs, account deletion, trusted devices, step-up, consents, personal settings) only for members whose email is on a domain the parent organization has verified
+detail: Activities that belong to a member's account rather than an organization (organization_id null) are recorded only for members whose email address is on a domain the parent organization has verified. Before about 17:00 UTC on November 13, 2026 the feed could also record them for members on other domains; those earlier activities stay in the feed. Only a key for the parent organization returns these activities. SSO sign-in activities (sso_login_*) are not affected, and user_consent_recorded or claude_user_settings_updated activities that have an organization_id belong to that organization and are not affected. Recording starts when a domain is verified and the feed does not backfill earlier activity; members on domains that cannot be verified are not recorded.
+signatures:
+- magic_link_login_succeeded
+- social_login_succeeded
+- user_logged_out
+- account_deleted
+- trusted_device_enrolled
+- trusted_device_credential_rotated
+- trusted_device_revoked
+- step_up_authentication_succeeded
+- step_up_authentication_failed
+- step_up_credential_enrolled
+- user_consent_recorded
+- user_consent_revoked
+- claude_user_settings_updated
+context:
+- - compliance/activities
+- - v1/compliance
+  - activit
+source_url: https://platform.claude.com/docs/en/manage-claude/compliance-activity-feed.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-01'
+evidence:
+- Until about 17:00 UTC on November 13, 2026
+- on a domain that your parent organization has verified
+- magic_link_login_succeeded
+- the feed does not backfill earlier activity
+- url: https://platform.claude.com/docs/en/release-notes/overview.md
+  text: Activities recorded before this change stay in the feed
+fix_hint: Do not treat a missing sign-in, sign-out, account deletion, trusted device, step-up, consent or personal settings activity as proof it did not happen for members off your verified domains. To record these activities for members on other domains, verify those domains (each subdomain counts separately) and read them with a key for the parent organization; recording starts at verification with no backfill, and members on domains you cannot verify are never recorded. If your parent organization requires SSO, a newly verified domain requires it too, so everyone on that domain must sign in with SSO; check your identity provider setup first.

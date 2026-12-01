@@ -11,18 +11,18 @@ Vendors retire models, rename MCP tools, and change API behavior on a schedule y
 
 ## What it caught
 
-The feed holds 154 reviewed changes, each checked against the vendor's own page.
+The feed holds 155 reviewed changes, each checked against the vendor's own page.
 
-* **By vendor:** Google 36, OpenAI 34, Stripe 31, Anthropic 18, Notion MCP 9, Notion 7, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
-* **By severity:** breaking 114, silent 27, deprecation 13
+* **By vendor:** Google 36, OpenAI 34, Stripe 31, Anthropic 19, Notion MCP 9, Notion 7, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
+* **By severity:** breaking 115, silent 28, deprecation 12
 
 Next dates ([everything in the next 180 days](https://apiwatch.reignventures.co/upcoming)):
 
-* **Nov 30, 2026**, Anthropic, breaking: [Anthropic will retire Claude Sonnet 4.5 (claude-sonnet-4-5-20250929) on the Claude API on November 30, 2026; requests to it will fail after that date.](https://apiwatch.reignventures.co/records/anthropic-2026-11-30-claude-sonnet-4-5-model)
-* **Nov 30, 2026**, Anthropic, breaking: [Fast mode for Claude Opus 4.8 is deprecated and will be removed on November 30, 2026; after that, claude-opus-4-8 requests with speed "fast" return an error](https://apiwatch.reignventures.co/records/anthropic-2026-11-30-opus-4-8-fast-mode-removed)
-* **Nov 30, 2026**, OpenAI, breaking: [OpenAI shuts down Agent Builder on November 30, 2026; ChatKit sessions that run an Agent Builder-hosted workflow are supported only during the transition window, so move to an advanced ChatKit integration with your own agent (Agents SDK) before then](https://apiwatch.reignventures.co/records/openai-2026-11-30-agent-builder-shutdown)
-* **Nov 30, 2026**, OpenAI, breaking: [OpenAI shuts down the Evals platform, including the Evals API, on November 30, 2026; it has been read-only since October 31, 2026, and OpenAI recommends migrating to Promptfoo](https://apiwatch.reignventures.co/records/openai-2026-11-30-evals-platform-shutdown)
-* **Nov 30, 2026**, OpenAI, breaking: [OpenAI reusable prompt objects and the v1/prompts API shut down November 30, 2026](https://apiwatch.reignventures.co/records/openai-2026-11-30-prompts-api-shutdown)
+* **Dec 1, 2026**, Google, breaking: [From December 1, 2026, Gemini API requests for the deprecated gemini-2.5-flash are routed to gemini-3.5-flash-lite, where prefilled model turns return HTTP 400.](https://apiwatch.reignventures.co/records/google-2026-12-01-gemini-2-5-flash-routed)
+* **Dec 1, 2026**, Google, breaking: [From December 1, 2026, Gemini API requests for the deprecated gemini-2.5-pro are routed to gemini-3.8-flash, where prefilled model turns return HTTP 400.](https://apiwatch.reignventures.co/records/google-2026-12-01-gemini-2-5-pro-routed)
+* **Dec 1, 2026**, OpenAI, breaking: [OpenAI will remove gpt-image-1-mini, gpt-image-1.5 and chatgpt-image-latest from the API on December 1, 2026; the replacement is gpt-image-2.6-sunburst or gpt-image-2.6-flare.](https://apiwatch.reignventures.co/records/openai-2026-12-01-gpt-image-model-deprecations)
+* **Dec 3, 2026**, Google, silent: [From December 3, 2026, Gemini API requests for gemini-omni-1.1-flash are automatically routed to gemini-omni-1.2-flash and billed at Gemini Omni 1.2 Flash rates.](https://apiwatch.reignventures.co/records/google-2026-12-03-gemini-omni-1-1-flash-routed)
+* **Dec 11, 2026**, OpenAI, breaking: [OpenAI will remove gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with their snapshots, from the API on December 11, 2026.](https://apiwatch.reignventures.co/records/openai-2026-12-11-gpt-5-and-o3-model-deprecations)
 
 ## GitHub Action
 

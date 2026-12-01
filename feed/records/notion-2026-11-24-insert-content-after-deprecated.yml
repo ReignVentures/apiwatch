@@ -1,3 +1,12 @@
+# 2026-12-01 repair (author): the 2026-12-01 source check lost "On the next Notion-Version, `after` is read as an `after_content`
+# anchor." because Notion shipped that version. The changelog (November 30, 2026, "New API version: `2026-12-01`") lists
+# insert_content.after among seven breaking changes; the Update page markdown reference now says "On `2026-12-01`, `after` is read
+# as an `after_content` anchor."; the upgrade guide (https://developers.notion.com/guides/get-started/upgrade-guide-2026-12-01.md)
+# says an ellipsis no longer selects a range and an anchor Notion can't place returns a 400 validation_error. Severity
+# deprecation -> breaking (opt-in API version, as with the Stripe .endive and Anthropic 2026-10-21 records), effective 2026-11-24 ->
+# 2026-11-30 (the changelog date the version is "out"); summary, detail, fix_hint and evidence rewritten from those pages. On
+# 2026-03-11 `after` is still deprecated and still works, with no removal date. No repo_context gate on "2026-12-01": that would
+# drop the still-actionable deprecation hits for repos on 2026-03-11. Moved to feed/drafts, verified false, pending a fresh review.
 # Authored 2026-11-25 from a changelog lead (Notion changelog, November 24, 2026, "Insert markdown next to a block"), from the
 # primary sources fetched 2026-11-25: the Notion changelog (https://developers.notion.com/page/changelog.md; the entry sits
 # under "November 24, 2026", above the November 18 entry), the Update page markdown reference
@@ -7,7 +16,7 @@
 # (https://raw.githubusercontent.com/makenotion/notion-sdk-js/v5.32.0/src/api-endpoints/pages.ts: insert_content is
 # `{ content: string; /** @deprecated */ after?: ...; position?: ... }` on the page markdown body).
 # Not yet independently reviewed (docs/REVIEW.md).
-# Severity: deprecation. The ellipsis-based insert_content.after still works on current Notion-Versions, but Notion labels it
+# Severity (2026-11-25, superseded by the 2026-12-01 repair): deprecation. The ellipsis-based insert_content.after still works on current Notion-Versions, but Notion labels it
 # deprecated and tells callers to use position with after_content. The reference says the next Notion-Version (name and date
 # not announced) reads `after` as an after_content anchor instead of an ellipsis selection; no removal date. Not breaking:
 # nothing is dated. effective = the announcement date.
@@ -20,25 +29,26 @@
 # Known limits: a key built without a literal (`{ content, after }` shorthand, dict(content=..., after=...), `**opts`, a
 # variable key) is missed, as is a body built in a file that never says insert_content. An unrelated `after:` key (a
 # pagination cursor, a timer option) in a file that also mentions notion and insert_content is reported.
-# 2026-11-25 independent review (docs/REVIEW.md, fresh agent that did not write it): pass, no edits. apiwatch check ok.
+# 2026-11-25 independent review (docs/REVIEW.md, fresh agent that did not write it): pass, no edits. apiwatch check ok. Superseded by the 2026-12-01 repair above.
+# 2026-12-01 independent review (docs/REVIEW.md): pass, no corrections (now breaking on Notion-Version 2026-12-01, released Nov 30); check ok. Id kept for stable links.
 id: notion-2026-11-24-insert-content-after-deprecated
 vendor: Notion
-surface: Notion API Update page markdown (PATCH /v1/pages/:page_id/markdown) — insert_content.after parameter
+surface: Notion API Update page markdown (PATCH /v1/pages/:page_id/markdown) — insert_content.after parameter; breaking on Notion-Version 2026-12-01 (opt-in), deprecated on 2026-03-11
 kind: rest
-severity: deprecation
-effective: "2026-11-24"
-summary: Notion deprecated the ellipsis-based insert_content.after parameter on Update page markdown; use position with after_content (requires markdown_version v2)
-detail: On November 24, 2026, Notion added after_content and before_content positions to insert_content on Update page markdown (PATCH /v1/pages/:page_id/markdown) and deprecated the ellipsis-based insert_content.after parameter, telling callers to use position with after_content instead. after takes an ellipsis selection ("start text...end text") and inserts after the matched range, which can land partway into a block; an after_content anchor inserts after the block the anchor ends in, at that block's nesting level. after still works on current Notion-Versions and no removal date has been announced, but on the next Notion-Version (name and date not yet announced) after is read as an after_content anchor. Anchored positions require markdown_version "v2". Sending both after and position returns a validation_error. @notionhq/client v5.32.0 types the anchored positions and marks after as deprecated.
+severity: breaking
+effective: "2026-11-30"
+summary: On Notion-Version 2026-12-01, released November 30, 2026, insert_content.after on Update page markdown is read as an after_content anchor that must match the start of one block; ellipsis selections no longer select a range, and an anchor Notion can't place returns a 400 validation_error
+detail: 'Opt-in: the change applies once a request sends Notion-Version 2026-12-01, which Notion released on November 30, 2026 as the latest version with seven breaking changes. On 2026-12-01, insert_content.after must match exactly one place on the page, starting where a block starts (including the block''s Markdown syntax), and Notion inserts after that block at the same nesting level. An ellipsis such as "Launch...March 10" no longer selects a range, because ... is read as literal text. If Notion can''t place the anchor (it matches nothing or more than one place, starts partway into a block, or sits inside a table, next to a column, tab or meeting notes section, or inside a synced block copied from another page) the request returns a 400 validation_error and the page doesn''t change. On 2026-03-11 the ellipsis-based after still works but has been deprecated since November 24, 2026, when Notion added after_content and before_content positions and told callers to use position with after_content instead; no removal date has been announced for 2026-03-11. On that version after inserts right after the matched text, so the new content can land inside a block. Anchored positions require markdown_version "v2" (the default on 2026-12-01, where v1 returns a validation_error). Sending both after and position returns a validation_error. Inserts that use position start or end, or no position, don''t change. @notionhq/client v5.32.0 types the anchored positions and marks after as deprecated.'
 signatures: ["after:", "\"after\":", "'after':"]
 context: [["notion", "insert_content"]]
 source_url: "https://developers.notion.com/page/changelog"
 verified: true
 verified_by: claude
-verified_on: "2026-11-25"
+verified_on: '2026-12-01'
 evidence:
-  - "November 24, 2026"
-  - "Insert markdown next to a block"
+  - "November 30, 2026"
+  - "New API version: `2026-12-01`"
   - "The ellipsis-based `insert_content.after` parameter is now deprecated."
-  - "Use `position` with `after_content` instead."
-  - {url: "https://developers.notion.com/reference/update-page-markdown.md", text: "On the next Notion-Version, `after` is read as an `after_content` anchor."}
-fix_hint: 'Replace insert_content.after with insert_content.position set to {"type": "after_content", "anchor": "..."}, where the anchor is existing page content that matches exactly one place and starts where a block starts (including its leading Markdown syntax); it inserts after the block the anchor ends in, not partway into a block. Anchored positions require markdown_version "v2" on the request (with v1 they return a validation_error), so move the call to Notion-flavored Markdown first and copy the anchor from Retrieve page markdown in the same markdown_version. Never send after and position together. @notionhq/client v5.32.0 or later types position.'
+  - {url: "https://developers.notion.com/reference/update-page-markdown.md", text: "On `2026-12-01`, `after` is read as an `after_content` anchor."}
+  - {url: "https://developers.notion.com/guides/get-started/upgrade-guide-2026-12-01.md", text: "An ellipsis such as `Launch...March 10` no longer selects a range"}
+fix_hint: 'Before switching the Notion-Version header to 2026-12-01, replace insert_content.after with insert_content.position set to {"type": "after_content", "anchor": "..."} on 2026-03-11; it follows the same anchor rules on both versions. The anchor must match exactly one place on the page and start where a block starts, including its Markdown syntax (## Action items, not Action items); Notion inserts after that block at the same nesting level. Anchored positions require markdown_version "v2", so move the call to Notion-flavored Markdown first and copy the exact block start from Retrieve page markdown with markdown_version "v2". Use before_content to insert before a block. Never send after and position together. Handle a 400 validation_error when an anchor can''t be placed; show its message, don''t parse it. @notionhq/client v5.32.0 or later types position.'
