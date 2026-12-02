@@ -1,0 +1,53 @@
+# 2026-12-02 independent review (docs/REVIEW.md, fresh agent): fix. Added /agents/query, /sessions/query, /events/query and
+# /meeting_notes/query to exclude (false positives in a test scan). Facts, date, severity silent and evidence confirmed; check ok.
+# Authored 2026-12-02 (author agent) from the Notion changelog entry "New API version: `2026-12-01`" (November 30, 2026), from
+# the primary sources fetched 2026-12-02 (Markdown twins): the changelog (https://developers.notion.com/page/changelog.md: first of
+# "seven breaking changes": "Search and Query a data source return only each page's title property unless you pass
+# `filter_properties`"), the upgrade guide (https://developers.notion.com/guides/get-started/upgrade-guide-2026-12-01.md#request-only-the-page-properties-you-read),
+# and the Query a data source and Search references (https://developers.notion.com/reference/query-a-data-source.md,
+# https://developers.notion.com/reference/post-search.md: "On `2026-12-01`, each page includes only the title property unless you
+# pass `filter_properties`. On `2026-03-11` and older, each page includes every property.").
+# Not yet independently reviewed (docs/REVIEW.md).
+# Severity: silent, by the docs/REVIEW.md definitions. Notion lists it among the version's breaking changes, but the request still
+# succeeds: no error, the page objects just carry only the title in `properties`, so code that reads other properties gets missing
+# keys/undefined (which may or may not throw in the caller's own code). Opt-in: only requests that send Notion-Version 2026-12-01.
+# effective = 2026-11-30, the changelog date the version is "out" (same convention as notion-2026-11-24-insert-content-after-deprecated).
+# No repo_context gate on "2026-12-01": the upgrade guide tells callers to add filter_properties on 2026-03-11 first, so a gate would
+# only flag repos after they have switched.
+# Signatures: the SDK list calls (dataSources.query in @notionhq/client, data_sources.query in notion-client for Python, notion.search
+# on a client named `notion`), the REST paths /v1/search and the /query segment of POST /v1/data_sources/:id/query (written as
+# `/data_sources/${id}/query` or f"/data_sources/{id}/query" in the guide's own examples, so the segment is the only stable token).
+# /query is generic, so every context group needs "notion" plus a data source or search hint.
+# exclude: calls that already pass filter_properties as the first argument or in the URL (dataSources.query({ filter_properties ...,
+# notion.search({ filter_properties ..., /query?filter_properties=, /v1/search?filter_properties=); the scanner joins the call's
+# following lines, so a multi-line call counts if filter_properties is its first key. /threads/query and /messages/query belong to
+# notion-2026-11-02-agent-api-alpha-routes-deprecated. /agents/query, /sessions/query, /events/query and /meeting_notes/query are
+# other Notion endpoints this change does not touch (added in review).
+# Known limits: a call that passes filter_properties after other keys (data_source_id first, as in Notion's own example), or via a
+# separate params= argument, is still reported; the scanner's exclude can only see a prefix of the call. A Search call on a client
+# not named `notion` (client.search(...)) is missed unless the file also has /v1/search. The legacy /v1/databases/:id/query (not
+# named by the sources) is reported if the file also mentions data_source or search. Same-surface overlap: dataSources.query and
+# data_sources.query are also claimed by notion-2026-04-20-query-pagination-cap (a different change on the same calls), so promotion
+# needs SAME_SURFACE pairs for these two ids in tests/test_records.py.
+id: notion-2026-11-30-list-pages-title-only
+vendor: Notion
+surface: Notion API Search (POST /v1/search) and Query a data source (POST /v1/data_sources/:data_source_id/query) — page properties in list results; changes on Notion-Version 2026-12-01 (opt-in)
+kind: rest
+severity: silent
+effective: "2026-11-30"
+summary: On Notion-Version 2026-12-01, released November 30, 2026, Search and Query a data source return only each page's title property unless the request passes filter_properties
+detail: 'Opt-in: the change applies once a request sends Notion-Version 2026-12-01, which Notion released on November 30, 2026 as the latest version with seven breaking changes. On that version, page results from Search and Query a data source include only the title in each page''s properties unless the request passes filter_properties; on 2026-03-11 and older they include every property. The request does not fail: other page fields such as id, url and last_edited_time don''t change, but code that reads any other property from list results finds it missing. With filter_properties, the response holds only the properties named, so include the title. Query a data source returns a validation_error for a name or ID that isn''t in the schema; Search skips one that doesn''t exist on a page. Data source results from Search keep their full property schema, and Retrieve a page keeps returning every property by default. @notionhq/client supports filter_properties on Search from v5.29.0; its default version stays 2025-09-03 unless notionVersion is set on the Client.'
+signatures: ["dataSources.query", "data_sources.query", "notion.search", "/v1/search", "/query"]
+context: [["notion", "data_source"], ["notion", "datasource"], ["notion", "/v1/search"], ["notion", "notion.search"]]
+exclude: ["dataSources.query({filter_properties", "data_sources.query(filter_properties", "notion.search({filter_properties", "notion.search(filter_properties", "/query?filter_properties", "/v1/search?filter_properties", "/threads/query", "/messages/query", "/agents/query", "/sessions/query", "/events/query", "/meeting_notes/query"]
+source_url: "https://developers.notion.com/page/changelog"
+verified: true
+verified_by: claude
+verified_on: '2026-12-02'
+evidence:
+  - "November 30, 2026"
+  - "New API version: `2026-12-01`"
+  - "return only each page's title property unless you pass `filter_properties`"
+  - {url: "https://developers.notion.com/reference/query-a-data-source.md", text: "each page includes only the title property unless you pass `filter_properties`"}
+  - {url: "https://developers.notion.com/reference/post-search.md", text: "page results include only the title property unless you pass `filter_properties`"}
+fix_hint: 'Before switching the Notion-Version header to 2026-12-01, pass filter_properties on every Search and Query a data source request whose code reads page properties (it works on 2026-03-11 too, so results stay the same on both versions). Name the title plus the cheap properties the list needs, using property names or IDs from Retrieve a data source (the title''s ID is title in data sources created in Notion; synced data sources use a different ID). Fetch expensive properties (formulas, rollups, relations) only for the pages you need, with Retrieve a page and filter_properties, or Retrieve a page property item for a relation, rollup or people value with more than 25 items. For Search with @notionhq/client, use v5.29.0 or later.'

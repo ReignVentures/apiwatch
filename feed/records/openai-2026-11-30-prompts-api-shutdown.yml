@@ -1,3 +1,5 @@
+# 2026-12-02 repair (author): the Nov 30, 2026 date passed. The deprecations row moved to Past deprecations (replacement now "Move prompts into code"), the page no longer has the "Move prompt content into your application code" text, and the migration guide now says the endpoint and prompt objects "shut down on November 30, 2026". Evidence re-quoted; summary/detail in past tense; dropped the "prompt creation de-emphasized" claim (no longer on the page). Date, severity, signatures and exclude unchanged. verified reset to false pending independent review.
+# 2026-12-02 independent review (docs/REVIEW.md, fresh agent): pass, no corrections; check ok.
 # Independent review (docs/REVIEW.md) on 2026-09-24: fixed. The detail now matches the migration guide, and the fix no longer names an export feature that doesn't exist. pmpt_ is confirmed in the guide's examples.
 # 2026-10-06 field-test scope fix: v1/prompts matched open-webui's own router (prefix='/api/v1/prompts'). An app's /api/v1/prompts route is excluded,
 # Independent review: the exclude alone removes it, so no context requirement (a v1/prompts call through a base-URL variable still matches).
@@ -10,17 +12,17 @@ surface: v1/prompts API and reusable prompt objects
 kind: rest
 severity: breaking
 effective: "2026-11-30"
-summary: OpenAI reusable prompt objects and the v1/prompts API shut down November 30, 2026
-detail: Announced June 3, 2026, when prompt creation was also de-emphasized in the platform. The v1/prompts API and reusable prompt objects are scheduled to shut down; Responses API requests that pass a saved prompt object (id pmpt_…) should send the prompt through input instead. OpenAI's migration path is to move the prompt content into application code.
+summary: OpenAI reusable prompt objects and the v1/prompts API shut down on November 30, 2026
+detail: Announced June 3, 2026. OpenAI's Past deprecations table lists /v1/prompts and reusable prompt objects with a November 30, 2026 shutdown date, and its migration guide says they shut down on that date. Responses API requests that pass a saved prompt object (id pmpt_…) should instead store the prompt in code and pass the generated messages through input. OpenAI's migration path is to move the prompt content into application code.
 signatures: ["v1/prompts", "pmpt_"]
 exclude: ["/api/v1/prompts"]
 source_url: "https://developers.openai.com/api/docs/deprecations"
 verified: true
 verified_by: claude
-verified_on: "2026-11-13"
+verified_on: '2026-12-02'
 evidence:
-  - "Nov 30, 2026 | /v1/prompts and reusable prompt objects"
-  - "Move prompt content into your application code"
-  - {"url": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md", "text": "v1/prompts is scheduled to shut down on November 30, 2026"}
+  - "Nov 30, 2026 | /v1/prompts and reusable prompt objects | Move prompts into code"
+  - {"url": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md", "text": "reusable prompt objects shut down on November 30, 2026"}
+  - {"url": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md", "text": "Move prompt content into source code"}
   - {"url": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md", "text": "pmpt_123"}
 fix_hint: Copy each referenced prompt's content and variables into versioned code, build the messages there and pass them as input; add a test that renders each prompt locally.

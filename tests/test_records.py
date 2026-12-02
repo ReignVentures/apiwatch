@@ -22,6 +22,9 @@ SAME_SURFACE = {
     # Fast-mode beta header, scoped by context to Opus 4.7 files vs Opus 4.8 files.
     ("anthropic-2026-07-24-opus-4-7-fast-mode-removed", "anthropic-2026-11-30-opus-4-8-fast-mode-removed"),
     ("anthropic-2026-11-30-opus-4-8-fast-mode-removed", "anthropic-2026-07-24-opus-4-7-fast-mode-removed"),
+    # dataSources.query: query pagination cap vs the 2026-12-01 title-only default, two changes on the same call.
+    ("notion-2026-11-30-list-pages-title-only", "notion-2026-04-20-query-pagination-cap"),
+    ("notion-2026-04-20-query-pagination-cap", "notion-2026-11-30-list-pages-title-only"),
 }
 
 

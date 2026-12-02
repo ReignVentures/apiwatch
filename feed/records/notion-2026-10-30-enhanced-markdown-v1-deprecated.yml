@@ -1,3 +1,22 @@
+# 2026-12-02 independent review (docs/REVIEW.md, fresh agent): fix. Dropped "with no error" from detail (not in the source) and
+# fix_hint now says Notion "plans to" retire v1. Severity breaking, effective 2026-11-30 and evidence confirmed; check ok.
+# 2026-12-02 repair (author): the source check failed on the {url, text} item "Default on current Notion-Versions; deprecated"
+# because Notion rewrote the Markdown versions table after shipping Notion-Version 2026-12-01. Sources re-read 2026-12-02 (Markdown
+# twins): the changelog (https://developers.notion.com/page/changelog.md, November 30, 2026, "New API version: `2026-12-01`":
+# "Notion-flavored Markdown (`v2`) is the default, and `markdown_version: "v1"` returns a `validation_error`"), the upgrade guide
+# (https://developers.notion.com/guides/get-started/upgrade-guide-2026-12-01.md#send-notion-flavored-markdown: on 2026-12-01 every
+# endpoint that takes markdown_version defaults to v2 and "v1" returns a 400 validation_error; "Notion also plans to retire enhanced
+# Markdown (`v1`) on every version. The changelog will announce that date separately."), Working with markdown content
+# (https://developers.notion.com/guides/data-apis/working-with-markdown-content.md#markdown-versions: v1 "Deprecated. Default on
+# `2026-03-11` and older. Returns a `validation_error` on `2026-12-01`.") and the Update page markdown reference. No retirement date
+# for v1 on 2026-03-11 and older has been posted yet (changelog checked through the December 1, 2026 entry; the October 30 entry
+# still says the date will be posted at least three months ahead).
+# Severity deprecation -> breaking (opt-in API version, as with notion-2026-11-24-insert-content-after-deprecated and the Stripe
+# .endive records): on 2026-12-01, markdown_version "v1" fails with 400, and requests without markdown_version silently get v2
+# syntax. effective 2026-10-30 -> 2026-11-30 (the changelog date the version is "out"). surface, summary, detail, fix_hint and
+# evidence rewritten from those pages. Signatures, context and exclude unchanged. No repo_context gate on "2026-12-01": that would
+# drop the still-actionable deprecation hits for repos on 2026-03-11. Moved to feed/drafts, verified false, pending a fresh review.
+# Id kept for stable links.
 # Authored 2026-11-01 from lead #49 (Notion changelog, October 30, 2026, "Notion-flavored Markdown becomes the default in
 # the next Notion-Version"), from the primary sources: the Notion changelog (https://developers.notion.com/page/changelog.md),
 # the Markdown versions section of Working with markdown content
@@ -7,11 +26,9 @@
 # 2026-11-01 independent review (docs/REVIEW.md): fix. Facts, date, severity and evidence confirmed. Added the Python dict v2
 # form and "text/markdown" to exclude; fix_hint now says to send markdown_version on creates only with markdown (with children
 # or rich_text it returns 400).
-# Severity: deprecation. Notion labels enhanced markdown (v1) deprecated and tells callers to set markdown_version to v2 now.
-# Nothing changes today for requests that send a current Notion-Version: v1 stays the default there. The next Notion-Version
-# (name and release date not announced) makes v2 the default and rejects markdown_version "v1" with 400; v1 is planned to
-# retire on every Notion-Version about three months after that, with the date posted at least three months ahead. No date
-# yet, so not breaking. effective = the announcement date.
+# Severity (2026-11-01, superseded by the 2026-12-02 repair): deprecation. Notion labeled enhanced markdown (v1) deprecated and
+# told callers to set markdown_version to v2 now; the next Notion-Version (then unnamed and undated) would make v2 the default and
+# reject markdown_version "v1" with 400. effective = the announcement date.
 # Signatures: markdown_version (the parameter; code that already sends "v2" is excluded), the SDK methods retrieveMarkdown and
 # updateMarkdown (@notionhq/client), and the /markdown path segment of GET/PATCH /v1/pages/:page_id/markdown (written as
 # `/v1/pages/${id}/markdown`, so the segment is the only stable token). All need "notion" in the file; /markdown is generic,
@@ -24,23 +41,23 @@
 # (incl. the single-quoted Python dict form); "text/markdown" is excluded. A "/markdown-it" import path in a matching file still hits /markdown.
 id: notion-2026-10-30-enhanced-markdown-v1-deprecated
 vendor: Notion
-surface: Notion API markdown endpoints (POST /v1/pages, GET and PATCH /v1/pages/:page_id/markdown, POST /v1/comments, PATCH /v1/comments/:comment_id) — markdown_version parameter and enhanced markdown (v1) syntax
+surface: Notion API markdown endpoints (POST /v1/pages, GET and PATCH /v1/pages/:page_id/markdown, POST /v1/comments, PATCH /v1/comments/:comment_id) — markdown_version parameter and enhanced markdown (v1) syntax; breaking on Notion-Version 2026-12-01 (opt-in), deprecated on 2026-03-11 and older
 kind: rest
-severity: deprecation
-effective: "2026-10-30"
-summary: Notion deprecated enhanced markdown (markdown_version v1); the next Notion-Version makes Notion-flavored Markdown (v2) the default and rejects v1 with 400
-detail: On October 30, 2026, Notion deprecated enhanced markdown (v1) on its markdown endpoints (POST /v1/pages, GET and PATCH /v1/pages/:page_id/markdown, POST /v1/comments, PATCH /v1/comments/:comment_id) and told callers to set markdown_version to v2 now and test the results. Nothing changes yet for requests that send a current Notion-Version; they keep v1 as the default and can opt in to v2. The next Notion-Version, whose name and release date are not yet announced, will make Notion-flavored Markdown (v2) the default, so requests without markdown_version get v2 syntax, and requests that set markdown_version to v1 will return a 400 validation_error. Notion plans to retire v1 on every Notion-Version about three months after that version ships and will post the retirement date in the changelog at least three months ahead; no removal date has been given. @notionhq/client v5.29.0 adds markdown_version to the page markdown and comment methods.
+severity: breaking
+effective: "2026-11-30"
+summary: On Notion-Version 2026-12-01, released November 30, 2026, Notion-flavored Markdown (v2) is the default on the markdown endpoints and markdown_version "v1" returns a 400 validation_error; enhanced markdown (v1) is deprecated on older versions, with a retirement date still to be announced
+detail: 'Opt-in: the change applies once a request sends Notion-Version 2026-12-01, which Notion released on November 30, 2026 as the latest version with seven breaking changes. On that version, every endpoint that takes markdown_version (POST /v1/pages, GET and PATCH /v1/pages/:page_id/markdown, POST /v1/comments, PATCH /v1/comments/:comment_id) defaults to Notion-flavored Markdown (v2): requests that set markdown_version to "v1" return a 400 validation_error, and requests without markdown_version read and write v2 syntax instead of enhanced markdown. On 2026-03-11 and older, v1 stays the default but has been deprecated since October 30, 2026, when Notion told callers to set markdown_version to v2 and test the results. Notion plans to retire v1 on every Notion-Version and will post the retirement date in the changelog at least three months ahead; no date has been posted yet. @notionhq/client v5.29.0 adds markdown_version to the page markdown and comment methods.'
 signatures: ["markdown_version", "retrieveMarkdown", "updateMarkdown", "/markdown"]
 context: [["notion", "markdown_version"], ["notion", "retrieveMarkdown"], ["notion", "updateMarkdown"], ["notion", "/v1/pages/"]]
 exclude: ['markdown_version: "v2"', "markdown_version: 'v2'", 'markdown_version="v2"', "markdown_version='v2'", 'markdown_version": "v2"', "markdown_version=v2", "markdown_version': 'v2'", "text/markdown"]
 source_url: "https://developers.notion.com/page/changelog"
 verified: true
 verified_by: claude
-verified_on: "2026-11-01"
+verified_on: '2026-12-02'
 evidence:
-  - "October 30, 2026"
-  - "Notion-flavored Markdown becomes the default in the next Notion-Version"
+  - "November 30, 2026"
+  - "is the default, and `markdown_version: \"v1\"` returns a `validation_error`"
   - "Enhanced markdown (`v1`) is now deprecated."
-  - "Requests that set `markdown_version` to `v1` will return a `400`"
-  - {url: "https://developers.notion.com/guides/data-apis/working-with-markdown-content.md", text: "Default on current Notion-Versions; deprecated"}
-fix_hint: Set markdown_version to "v2" on every Notion markdown request now (query parameter on GET /v1/pages/:page_id/markdown; body parameter on PATCH /v1/pages/:page_id/markdown, on POST /v1/pages and the comment endpoints only when the request sends markdown, since sending it with children or rich_text returns a 400 validation_error; @notionhq/client v5.29.0 or later accepts it), then update any code that writes or parses page markdown for the Notion-flavored Markdown syntax (see Notion's Migrate to Notion-flavored Markdown guide) and test the results. Stop sending markdown_version "v1". Before moving to the next Notion-Version, make sure no markdown request still relies on v1.
+  - "we'll post the retirement date here at least three months ahead"
+  - {url: "https://developers.notion.com/guides/data-apis/working-with-markdown-content.md", text: "Returns a `validation_error` on `2026-12-01`."}
+fix_hint: 'Before switching the Notion-Version header to 2026-12-01, set markdown_version to "v2" on every Notion markdown request (query parameter on GET /v1/pages/:page_id/markdown; body parameter on PATCH /v1/pages/:page_id/markdown, and on POST /v1/pages and the comment endpoints only when the request sends markdown, since sending it with children or rich_text returns a 400 validation_error; @notionhq/client v5.29.0 or later accepts it), then update any code that writes or parses page markdown for the Notion-flavored Markdown syntax (see Notion''s Migrate to Notion-flavored Markdown guide) and test the results. Stop sending markdown_version "v1". After the switch you can keep sending "v2" or leave the parameter out. Stay on v2 on 2026-03-11 as well, since Notion plans to retire v1 on every version.'
