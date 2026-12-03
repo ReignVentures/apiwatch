@@ -2,14 +2,16 @@
 # The deprecations row reads "Nov 30, 2026 | Evals dashboard, API, and graders for eval workflows | Read-only". The column is "Shutdown date"; the Evals guide says Evals went read-only on October 31, 2026 and the platform shuts down on November 30, 2026, so "Read-only" is the current status and Nov 30 is the shutdown, not a read-only switch. Reads stop then too, so every Evals API call is signed, not only the create calls.
 # Not covered: fine-tuning graders (/v1/fine_tuning/alpha/graders); the row sends those to the fine-tuning timeline (see openai-2027-01-06-fine-tuning-job-creation-ends). Go/Java call forms (client.Evals.New) are missed. context "openai" is there because evals.create / evals.list are plain names other eval libraries could use; an Azure OpenAI file (AzureOpenAI) also opens it, and the source covers only OpenAI's platform.
 # Independent review (docs/REVIEW.md) on 2026-11-19: fix: detail no longer says create/update/run calls "already stopped working"; the sources say only that the platform went read-only on October 31 and shuts down (API included) on November 30, so the detail now says writes should not be expected to succeed. Dates, severity, signatures (confirmed in the Evals API reference and Python/TypeScript examples), context, fix_hint and evidence checked against the deprecations page, the Evals guide and the Promptfoo cookbook; no other changes.
+# Repaired by Claude on 2026-12-03 (night shift): the 2026-12-02 source check found the evidence gone. The Evals platform has now shut down. The deprecations row moved to Past deprecations and was reworded to "Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows" with Promptfoo as the replacement (no Read-only status); the Evals guide became "Migrate from OpenAI Evals" and says the Evals API and dashboard shut down on November 30, 2026; the Create eval reference now carries a Deprecated note naming the November 30, 2026 shutdown. Summary, detail, surface and evidence updated; the October 31 read-only date is no longer on any cited page and was dropped. Signatures and context unchanged.
+# Independent review (docs/REVIEW.md) on 2026-12-03: fix: dropped the unsupported claim that Promptfoo runs are separate from earlier Evals runs, and shortened the first evidence string to 12 words or fewer. Dates, severity, surface, signatures (Python reference: client.evals.create, client.evals.runs.create) and fix_hint confirmed against the deprecations page, the Migrate from OpenAI Evals guide and the Create eval reference.
 id: openai-2026-11-30-evals-platform-shutdown
 vendor: OpenAI
-surface: Evals API (/v1/evals, evals and eval runs) and the Evals dashboard
+surface: Evals API (/v1/evals, evals and eval runs), the Evals dashboard, Datasets, prompt optimizer and eval graders
 kind: rest
 severity: breaking
 effective: "2026-11-30"
-summary: OpenAI shuts down the Evals platform, including the Evals API, on November 30, 2026; it has been read-only since October 31, 2026, and OpenAI recommends migrating to Promptfoo
-detail: "Notice date June 3, 2026. OpenAI's deprecations page lists the Evals dashboard, API, and graders for eval workflows with a November 30, 2026 shutdown date, status Read-only, and Migrate to Promptfoo as the recommended replacement; for fine-tuning graders it points to the fine-tuning timeline instead. The Evals guide says Evals became read-only for existing users on October 31, 2026, that existing evals content remains available during the transition window, and that the platform is scheduled to shut down on November 30, 2026. Read-only means calls that create or change evals or start runs should no longer be expected to succeed (the sources don't list which API calls already fail); from November 30 the platform, API included, shuts down, so reading evals, runs and results stops too. OpenAI's Promptfoo guide covers recreating an eval by hand in a promptfooconfig.yaml file; it does not require an OpenAI Evals export feature, and Promptfoo runs are separate from earlier OpenAI Evals runs."
+summary: OpenAI shut down the Evals API and dashboard on November 30, 2026, along with Datasets, the prompt optimizer and graders for eval workflows; OpenAI recommends recreating evals in Promptfoo
+detail: "Notice date June 3, 2026. OpenAI's deprecations page lists the Evals API and dashboard, Datasets, prompt optimizer, and graders for eval workflows under past deprecations with a November 30, 2026 shutdown date and Promptfoo as the replacement; for fine-tuning graders it points to the separate fine-tuning timeline instead. The Migrate from OpenAI Evals guide says the OpenAI Evals API and dashboard shut down on November 30, 2026, and the Create eval API reference marks the call Deprecated with that shutdown date. Code that creates, reads, lists, updates, deletes or runs evals through the Evals API depends on a platform that has shut down. The guide covers recreating an evaluation by hand in a promptfooconfig.yaml file from exported datasets, prompts, grader definitions and results you already have."
 signatures:
 - /v1/evals
 - evals.create
@@ -22,11 +24,10 @@ context: ["openai"]
 source_url: https://developers.openai.com/api/docs/deprecations
 verified: true
 verified_by: claude
-verified_on: '2026-11-19'
+verified_on: '2026-12-03'
 evidence:
-- Nov 30, 2026 | Evals dashboard, API, and graders for eval workflows | Read-only
-- Migrate to Promptfoo
-- {url: "https://developers.openai.com/api/docs/guides/evals.md", text: "Evals will become read-only for existing users on October 31, 2026"}
-- {url: "https://developers.openai.com/api/docs/guides/evals.md", text: "platform is scheduled to shut down on November 30, 2026"}
+- Nov 30, 2026 | Evals API and dashboard, Datasets
+- {url: "https://developers.openai.com/api/docs/guides/evals.md", text: "The OpenAI Evals API and dashboard shut down on November 30, 2026"}
+- {url: "https://developers.openai.com/api/reference/resources/evals/methods/create.md", text: "shutdown of the Evals API for November 30, 2026"}
 - {url: "https://developers.openai.com/api/reference/resources/evals/methods/create.md", text: "api.openai.com/v1/evals"}
-fix_hint: Recreate the evals you still need in Promptfoo (a promptfooconfig.yaml with your prompts, provider, test cases and assertions), following OpenAI's Promptfoo migration guide, and remove the OpenAI Evals API calls. Save any eval results you want to keep before November 30, 2026, and re-validate recreated graders, especially LLM-as-a-judge ones, before relying on their scores.
+fix_hint: Remove the OpenAI Evals API calls and recreate the evals you still need in Promptfoo (a promptfooconfig.yaml with prompts, providers, tests and assert entries), following OpenAI's Migrate from OpenAI Evals guide. Start from any datasets, prompts, grader definitions and results you exported or saved in CI, run a small set first, and compare scores with saved results before relying on them in CI.
