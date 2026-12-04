@@ -1,0 +1,43 @@
+# Authored 2026-12-04 by an author agent from primary sources only (Markdown twins, fetched 2026-12-04;
+# ai.google.dev redirects to aistudio.google.com/docs): the Gemini API changelog (December 1, 2026 entry "Gemini 4
+# Argon deprecation"), the deprecations page (Gemini 4 models callout and table), the Gemini 4 Argon model page and
+# "What's new in Gemini 4 Carbon" (section "Migrate from Gemini 4 Argon"). Lead #83.
+# Independent review 2026-12-04 by a fresh reviewer agent against the same primary pages: pass, no corrections.
+# Severity: silent. Google calls gemini-4-argon deprecated and lists December 15, 2026 in the shutdown-date column,
+# but every page says API requests to it will automatically route to gemini-4-carbon from that date, and the
+# changelog says both models share the same API schema and rate limits, "so existing integrations keep working";
+# the Carbon guide says upgrading requires no request schema changes. Standard, Batch, Flex and Priority rates match.
+# What changes without an error: a different model answers, and Google says Carbon can spend more thinking tokens on
+# complex tasks, raising output token spend and latency per request (it tells callers to review thinking_level,
+# max_output_tokens and client timeouts). No Google page says a request will fail, so it is not breaking. A client
+# with a short timeout or a low max_output_tokens may see more timeouts or truncated output; that is the caller's
+# setting, noted in fix_hint, not a stated API failure.
+# routes_to: gemini-4-carbon, quoted from the deprecations table row (evidence item names it). gemini-4-carbon has
+# "No shutdown date announced" on the deprecations page, so it is a current target for fix_hint.
+# Exclude: none. No gemini-4-argon-* variants appear on any of the four pages (the model page's Versions list has only
+# gemini-4-argon); no other record in feed/records has a gemini-4 signature. google-2026-07-21-sampling-parameters-
+# deprecated mentions Argon only in a header comment and claims no model id, so there is no conflict. No alias: no
+# Google page lists one for gemini-4-argon.
+id: google-2026-12-15-gemini-4-argon-routed
+vendor: Google
+surface: Gemini API model gemini-4-argon
+kind: model
+severity: silent
+effective: '2026-12-15'
+routes_to: gemini-4-carbon
+summary: From December 15, 2026, Gemini API requests for the deprecated gemini-4-argon automatically route to gemini-4-carbon at Gemini 4 Carbon rates; Carbon can spend more thinking tokens, raising output spend and latency.
+detail: Google's December 1, 2026 changelog says gemini-4-argon is deprecated and that, effective December 15, 2026, it will no longer be available to select in Google AI Studio and all API requests to gemini-4-argon will automatically route to gemini-4-carbon at Gemini 4 Carbon rates. Google says both models share the same API schema and rate limits, so existing integrations keep working, and that Standard, Batch, Flex and Priority rates match ($4.00 per 1M input tokens and $20.00 per 1M output tokens on Standard). It also says gemini-4-carbon can spend more thinking tokens on complex tasks, which can raise output token spend and latency per request, and tells callers to review thinking_level, max_output_tokens and client timeouts before December 15, 2026. The deprecations page lists gemini-4-argon (released October 13, 2026) with a December 15, 2026 shutdown date and gemini-4-carbon as the replacement, noting that requests will route to it, and suggests gemini-4-neon for faster responses.
+signatures:
+- gemini-4-argon
+source_url: https://ai.google.dev/gemini-api/docs/changelog
+verified: true
+verified_by: claude
+verified_on: '2026-12-04'
+evidence:
+- Gemini 4 Argon deprecation
+- Effective December 15, 2026, Gemini 4 Argon will no longer be available
+- so existing integrations keep working
+- gemini-4-carbon can spend more thinking tokens on complex tasks
+- url: https://ai.google.dev/gemini-api/docs/deprecations.md.txt
+  text: Effective December 15, 2026, API requests will automatically route to gemini-4-carbon
+fix_hint: Before December 15, 2026, change the model string from gemini-4-argon to gemini-4-carbon (including any agent_config model overrides in Managed Agents), as Google directs, or to gemini-4-neon if you want faster responses. Because Carbon can spend more thinking tokens per turn, follow Google's Carbon migration guide (keep thinking_level at medium or set it to low for lower latency, raise max_output_tokens to at least 32,768, increase HTTP timeouts or use background=True), then re-test output quality, latency and token spend.

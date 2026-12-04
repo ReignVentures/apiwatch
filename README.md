@@ -11,16 +11,16 @@ Vendors retire models, rename MCP tools, and change API behavior on a schedule y
 
 ## What it caught
 
-The feed holds 157 reviewed changes, each checked against the vendor's own page.
+The feed holds 158 reviewed changes, each checked against the vendor's own page.
 
-* **By vendor:** Google 36, OpenAI 34, Stripe 31, Anthropic 19, Notion 9, Notion MCP 9, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
-* **By severity:** breaking 117, silent 29, deprecation 11
+* **By vendor:** Google 37, OpenAI 34, Stripe 31, Anthropic 19, Notion 9, Notion MCP 9, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
+* **By severity:** breaking 117, silent 30, deprecation 11
 
 Next dates ([everything in the next 180 days](https://apiwatch.reignventures.co/upcoming)):
 
-* **Dec 3, 2026**, Google, silent: [From December 3, 2026, Gemini API requests for gemini-omni-1.1-flash are automatically routed to gemini-omni-1.2-flash and billed at Gemini Omni 1.2 Flash rates.](https://apiwatch.reignventures.co/records/google-2026-12-03-gemini-omni-1-1-flash-routed)
 * **Dec 11, 2026**, OpenAI, breaking: [OpenAI will remove gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with their snapshots, from the API on December 11, 2026.](https://apiwatch.reignventures.co/records/openai-2026-12-11-gpt-5-and-o3-model-deprecations)
 * **Dec 15, 2026**, OpenAI, breaking: [From December 15, 2026 (moved up from January 6, 2027), no OpenAI organization can create new self-serve fine-tuning jobs; existing fine-tuned models keep serving inference until their base model shuts down](https://apiwatch.reignventures.co/records/openai-2027-01-06-fine-tuning-job-creation-ends)
+* **Dec 15, 2026**, Google, silent: [From December 15, 2026, Gemini API requests for the deprecated gemini-4-argon automatically route to gemini-4-carbon at Gemini 4 Carbon rates; Carbon can spend more thinking tokens, raising output spend and latency.](https://apiwatch.reignventures.co/records/google-2026-12-15-gemini-4-argon-routed)
 * **Jan 6, 2027**, OpenAI, breaking: [OpenAI will remove the text-to-speech models tts-1, tts-1-hd and gpt-4o-mini-tts (with both its snapshots) from the API on January 6, 2027; the replacement is gpt-realtime-2.1-mini.](https://apiwatch.reignventures.co/records/openai-2027-01-06-tts-1)
 * **Jan 11, 2027**, OpenAI, breaking: [OpenAI ends Fast mode (service\_tier fast or priority) for GPT-5.2, GPT-5.4 and GPT-5.4 mini with EU data residency on January 11, 2027; the same models stay available in the EU with Standard processing](https://apiwatch.reignventures.co/records/openai-2027-01-11-gpt-5-2-gpt-5-4-eu-residency-fast-mode)
 
