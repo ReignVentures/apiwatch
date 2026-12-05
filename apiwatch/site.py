@@ -123,6 +123,7 @@ def build(records_dir: Path, out: Path, today: date | None = None, base_url: str
     (out / "_routes.json").write_text(json.dumps(MCP_ROUTES) + "\n")
     (out / "mcp-server.html").write_text(_canonical(_mcp_page(base), base, "mcp-server"))
     (out / "how-it-works.html").write_text(_canonical(_how_page(), base, "how-it-works"))
+    (out / "llms.txt").write_text(_llms_txt(base))
     (out / "feed.xml").write_text(_atom(recs, base, today))
     _mcp_history_pages(out, views, base, today)
     # /mcp is POST only (a GET gets 405), which Search Console files as "Blocked due to other 4xx issue". "$" keeps
@@ -660,6 +661,50 @@ our own words and link the source: confirm details that matter before acting.</p
     return _page("How it works", body,
                  description="How apiwatch records are written from vendor sources, reviewed, re-checked daily, and "
                              "how the free GitHub Action finds the code a change lands on.")
+
+
+def _llms_txt(base: str) -> str:
+    """/llms.txt (llmstxt.org): a plain Markdown map of the site for AI assistants. Facts already on the site only, and
+    no counts or dates, so it never goes stale. Absolute URLs on the live site when no base URL is given. Linked
+    nowhere and not in the sitemap; served as text/plain by _headers."""
+    u = base or LIVE_URL
+    tools = ", ".join(f"`{name}`" for name, _ in MCP_TOOLS)
+    return f"""# {SITE_TITLE}
+
+> {TAGLINE} A feed of reviewed records of vendor retirements, breaking changes and deprecations, each with the date it takes effect, what to do, and a link to the vendor's own source. Published by Reign Ventures.
+
+Each record is written from the vendor's primary source (its docs, changelog, release notes, status page or official
+repository), reviewed by an AI agent that did not write it, and checked against that source again every day. A
+record is left off the site while the latest check finds any of its quoted strings missing from its source; a source
+that fails to load does not pull it.
+
+apiwatch only knows the changes in its feed. A model id or API with no record is not thereby safe. Records summarize
+vendor changes in our own words: confirm details that matter at the linked source.
+
+## Changes
+
+- [All changes]({u}): every published record, coming up and in effect, with a severity filter
+- [Upcoming]({u}upcoming): every tracked API, model and MCP change dated in the next {UPCOMING_DAYS} days, by month, soonest first
+- [Retired models]({u}retired): model retirements already in effect, newest first
+- [Model ids]({u}ids/): one page per model id with its key date, what happens and what to do
+- [JSON Feed]({u}feed.json): every published record in one machine readable file
+- [Atom feed]({u}feed.xml): the same records as an Atom feed
+
+## MCP server
+
+- [apiwatch MCP server]({u}mcp-server): free and read only, no install, no account, no key. URL `{u}mcp`, Streamable HTTP. Tools: {tools}. The record tools answer only from the reviewed records in feed.json, the two MCP server tools from mcp-history.json
+- [MCP server change history]({u}mcp-servers/): observed changes to the tools some public MCP servers list. Observations, not reviewed records. Machine readable at [mcp-history.json]({u}mcp-history.json)
+
+## GitHub Action
+
+- [apiwatch on GitHub]({REPO_URL}): the free Action. Add `uses: ReignVentures/apiwatch@v1` after `actions/checkout` in a job; it scans the code for the identifiers in the records, writes a report, fix briefs and SARIF, and fails the step when a breaking or silent change lands on the code. The scan makes no network calls
+- [GitHub Marketplace]({MARKETPLACE_URL}): the Action's listing
+
+## Optional
+
+- [How it works]({u}how-it-works): how records are written, reviewed and re-checked, and what the Action does
+- [apiwatch Pro]({u}pro/): a paid plan that scans every repository in a GitHub organization each night and opens an issue when a new change lands on its code
+"""
 
 
 # ---------- mcp server change history (docs/MCP-HISTORY.md) ----------
@@ -1374,6 +1419,9 @@ HEADERS = """/*
 
 /feed.json
   Content-Type: application/feed+json; charset=utf-8
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
 """
 
 

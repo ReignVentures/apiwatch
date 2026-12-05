@@ -837,3 +837,44 @@ def test_footer_says_how_a_record_drops_off_and_comes_back(tmp_path):
         assert ("a record is left off the site while the latest check finds any of its quoted strings missing "
                 "from its source.") in html, page
         assert "comes off the site" not in html, page
+
+
+def test_llms_txt(tmp_path):
+    build(tmp_path, base_url="https://feed.example.com")
+    out = tmp_path / "site"
+    text = (out / "llms.txt").read_text()
+    lines = text.splitlines()
+    # llmstxt.org shape: one H1, a blockquote summary, then H2 sections of link lists
+    assert lines[0] == "# apiwatch" and lines[2].startswith("> " + site.TAGLINE)
+    assert [l for l in lines if l.startswith("## ")] == ["## Changes", "## MCP server", "## GitHub Action", "## Optional"]
+    links = dict(re.findall(r"\[([^\]]+)\]\(([^)]+)\)", text))
+    assert links["Upcoming"] == "https://feed.example.com/upcoming"
+    assert links["Model ids"] == "https://feed.example.com/ids/"
+    assert links["JSON Feed"] == "https://feed.example.com/feed.json"
+    assert links["apiwatch MCP server"] == "https://feed.example.com/mcp-server"
+    assert links["apiwatch on GitHub"] == site.REPO_URL and links["GitHub Marketplace"] == site.MARKETPLACE_URL
+    assert "`https://feed.example.com/mcp`" in text and "uses: ReignVentures/apiwatch@v1" in text
+    for name, _ in site.MCP_TOOLS:
+        assert f"`{name}`" in text
+    # every site link points at a file the build wrote (clean URL -> .html or dir/index.html)
+    for url in links.values():
+        if url.startswith("https://feed.example.com/"):
+            path = url.removeprefix("https://feed.example.com/")
+            assert any((out / c).is_file() for c in (path or "index.html", path + ".html", path + "index.html")), url
+    # no counts or dates that go stale, no dashes, no HTML
+    assert not re.search(r"\b20\d\d\b", text) and "<" not in text and "—" not in text and "–" not in text
+    assert not re.search(r"\b\d+ (records|models|ids|vendors|changes)\b", text)
+    # served as plain text, linked from no page, not in the sitemap, CSP untouched
+    headers = (out / "_headers").read_text()
+    assert "/llms.txt\n  Content-Type: text/plain; charset=utf-8\n" in headers
+    assert headers.startswith("/*\n  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; "
+                              "img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n")
+    assert "any of its quoted strings missing" in text and "next 180 days" in text
+    assert "llms.txt" not in (out / "sitemap.xml").read_text()
+    assert not [p for p in out.rglob("*.html") if "llms.txt" in p.read_text()]
+
+
+def test_llms_txt_without_a_base_url_points_at_the_live_site(tmp_path):
+    build(tmp_path)
+    text = (tmp_path / "site" / "llms.txt").read_text()
+    assert f"]({site.LIVE_URL}upcoming)" in text and f"`{site.LIVE_URL}mcp`" in text
