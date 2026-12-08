@@ -25,6 +25,9 @@ SAME_SURFACE = {
     # dataSources.query: query pagination cap vs the 2026-12-01 title-only default, two changes on the same call.
     ("notion-2026-11-30-list-pages-title-only", "notion-2026-04-20-query-pagination-cap"),
     ("notion-2026-04-20-query-pagination-cap", "notion-2026-11-30-list-pages-title-only"),
+    # OpenAI SDK majors drop the same retired chat-model constant names; files scopes are disjoint (*.rb vs *.java/*.kt).
+    ("openai-2026-11-21-ruby-sdk-v1-removals", "openai-2026-12-06-java-sdk-v5-removals"),
+    ("openai-2026-12-06-java-sdk-v5-removals", "openai-2026-11-21-ruby-sdk-v1-removals"),
 }
 
 

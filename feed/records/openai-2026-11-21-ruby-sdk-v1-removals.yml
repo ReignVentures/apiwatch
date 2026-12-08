@@ -1,0 +1,58 @@
+# Independent review (docs/REVIEW.md) 2026-12-08: pass, no edits (from lead #86). Known misses in GAPS: exact Gemfile pin with no lockfile, a future 2.x pin, openai_client.videos.
+# Draft written 2026-12-08 by an author agent, from the openai-ruby v1.0.0 CHANGELOG ("1.0.0 ... (2026-11-21)", BREAKING CHANGES) and
+# docs/MIGRATION_1.0.0.md at tag v1.0.0 only. Removals cross-checked in the repo at v0.130.0 vs v1.0.0 (raw files): lib/openai/models/chat_model.rb
+# drops GPT_4_VISION_PREVIEW, GPT_3_5_TURBO_0613 and GPT_3_5_TURBO_16K_0613; lib/openai/resources/beta.rb drops attr_reader :assistants and :threads;
+# lib/openai/models/graders/multi_grader.rb replaces module Graders with module Grader; live/responses_delegation_config.rb replaces
+# LiveFunctionToolChoiceParam / LiveMCPToolChoiceParam with Function / Mcp (GitHub code search finds both old names only in the migration guide).
+# SDK-only change: it bites when a repo moves to the openai gem 1.x; 0.x keeps working. Severity breaking because the removed methods and
+# constants raise (NoMethodError / NameError) after that upgrade. (The Videos API itself already shut down 2026-09-24, see
+# openai-2026-09-24-sora-2-videos-api-shutdown; this record covers the SDK surface.)
+# Gate: repo_context on the new major, as the stripe-node and anthropic API-version records do (dep:rubygems:openai@1. from Gemfile.lock, plus
+# literal Gemfile forms for a 1.x requirement). That flags the upgrade PR (lockfile moves to 1.x) and repos already on 1.x, and it keeps
+# the community ruby-openai gem (also OpenAI::Client, different API) out: deps.py records it as ruby-openai, not openai.
+# Known limits: a Gemfile with an unpinned `gem "openai"` and no lockfile is missed; context requires the file to mention openai (OpenAI:: counts),
+# so a file that only receives an injected client is missed. .beta.assistants / .beta.threads drop the receiver so openai_client.beta.threads
+# and @client.beta.assistants hit too (tested); client.videos keeps its receiver because a bare .videos is too generic.
+# Scan-tested on a scratch Ruby repo: hits on a 1.x Gemfile.lock, none on 0.130.0, none in .py files, no hit on MultiGrader::Grader or ToolChoice::Mcp.
+# Not covered by signatures (detail/fix_hint only): Ruby 3.3.0 minimum, compaction output ResponseItem union, image size strings,
+# /v1/videos as a Batch endpoint (left to the sora record), Sora 2 model constants (the source does not name them).
+id: openai-2026-11-21-ruby-sdk-v1-removals
+vendor: OpenAI
+surface: OpenAI Ruby SDK 1.0.0 (openai gem >= 1) - removed Assistants, Threads and Videos resources, retired model constants and renamed grader and Live tool choice types
+kind: sdk
+severity: breaking
+effective: '2026-11-21'
+summary: openai-ruby 1.0.0 (November 21, 2026) removed client.beta.assistants, client.beta.threads, client.videos, the GPT_4_VISION_PREVIEW, GPT_3_5_TURBO_0613 and GPT_3_5_TURBO_16K_0613 constants and MultiGrader::Graders, so code using them fails after upgrading to openai >= 1.0
+detail: 'The 1.0.0 release requires Ruby 3.3.0 or later. It removes client.beta.assistants, client.beta.threads and their SDK types (use Responses and Conversations), client.videos with its SDK types, the Sora 2 model constants and /v1/videos as a Batch endpoint, and the Chat Completions model constants GPT_4_VISION_PREVIEW, GPT_3_5_TURBO_0613 and GPT_3_5_TURBO_16K_0613. MultiGrader takes a graders: hash keyed by grader name, and the MultiGrader::Graders type is replaced by MultiGrader::Grader. In OpenAI::Live::ResponsesDelegationConfig::ToolChoice and ResponsesDelegationUpdateConfig::ToolChoice, LiveFunctionToolChoiceParam becomes Function and LiveMCPToolChoiceParam becomes Mcp. Compaction output now uses the ResponseItem (beta: BetaResponseItem) union, with ResponseFunctionToolCallItem for compacted function calls, and image response and stream event sizes are read as strings. Only repos that upgrade to the openai gem 1.x are affected.'
+signatures:
+- .beta.assistants
+- .beta.threads
+- client.videos
+- GPT_4_VISION_PREVIEW
+- GPT_3_5_TURBO_0613
+- GPT_3_5_TURBO_16K_0613
+- MultiGrader::Graders
+- LiveFunctionToolChoiceParam
+- LiveMCPToolChoiceParam
+context:
+- openai
+files:
+- '*.rb'
+repo_context:
+- dep:rubygems:openai@1.
+- gem "openai", "~> 1.
+- gem 'openai', '~> 1.
+- gem "openai", ">= 1.
+- gem 'openai', '>= 1.
+source_url: https://github.com/openai/openai-ruby/blob/v1.0.0/CHANGELOG.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-08'
+evidence:
+- (2026-11-21)
+- Removed `client.beta.assistants`, `client.beta.threads`, and their SDK types
+- Removed `client.videos`, its SDK types, the Sora 2 model constants
+- Replace the `MultiGrader::Graders` type with `MultiGrader::Grader`
+- url: https://github.com/openai/openai-ruby/blob/v1.0.0/docs/MIGRATION_1.0.0.md
+  text: Replace references to `GPT_4_VISION_PREVIEW`, `GPT_3_5_TURBO_0613`, and
+fix_hint: 'Before bumping to openai >= 1.0 (Ruby 3.3.0+ required): move client.beta.assistants and client.beta.threads to client.responses with client.conversations (one conversation per migrated thread; instructions and tools go in the request or a prompt); remove client.videos calls (the Videos API is retired); replace GPT_4_VISION_PREVIEW, GPT_3_5_TURBO_0613 and GPT_3_5_TURBO_16K_0613 with a supported model ID; pass MultiGrader a graders: hash keyed by name and use MultiGrader::Grader; use ToolChoice::Function and ToolChoice::Mcp for Live delegation tool choices; compare image sizes as strings such as "1024x1024".'

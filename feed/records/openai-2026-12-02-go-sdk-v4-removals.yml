@@ -1,0 +1,76 @@
+# Independent review (docs/REVIEW.md) 2026-12-08: pass (from lead #85); one optional fix_hint wording nit applied (whsec_ secret wording now follows the migration guide).
+# Draft by an author agent on 2026-12-08 from the openai-go CHANGELOG (section "4.0.0 ... (2026-12-02)") and docs/MIGRATION_4.0.0.md, both at tag v4.0.0. Not yet reviewed. Evidence "4.0.0 (2026-12-02)" is the changelog heading as rendered (link markup stripped). apiwatch check here: the github.com HTML candidate 403s through this sandbox proxy (raw copy loads); with raw only, all evidence is found.
+# SDK-only change: it bites when a Go project moves to github.com/openai/openai-go/v4. Because Go majors change the import path, v3 code keeps compiling
+# (and the identifiers below still exist in v3), so the record only flags files that import /v4: context "openai-go/v4" (the import line, per file), and
+# repo_context gates on the v4 module (canonical dep:go form plus the plain module path, which also catches go.mod/go.sum and import lines). This catches the
+# upgrade branch or PR (hand-made or a bot rewriting import paths) where the removed names fail to compile. Same convention as stripe-node 23 (gate on the new major).
+# Signatures are identifiers the migration guide names as removed or renamed: Beta.Assistants / Beta.Threads service fields; client.Videos and its NewAndPoll /
+# PollStatus / ListAutoPaging helpers, openai.NewVideoService, openai.ImageInputReferenceParam, openai.BatchNewParamsEndpointV1Videos; the three removed
+# Chat model constants; the v3 MultiGrader union (MultiGraderGradersUnion/Param, v4: MultiGraderGraderUnion/Param); the renamed live delegation tool-choice
+# types, union fields and accessors; live.DecisionItemCreateEventItemParam. VideoNewParams is the v3 video request type (v3.111.0 api.md, absent from v4.0.0 api.md);
+# the Sora VideoModel* constant names come from video.go at tag v3.111.0 (the guide says "Sora model constants" without listing names).
+# Matching is token-aware, so MultiGraderGradersUnion does not hit MultiGraderGraderUnion and ChatModelGPT3_5Turbo0613 does not hit ChatModelGPT3_5Turbo; Beta.Threads
+# does not hit Beta.ChatKit.Threads (ChatKit threads remain). No exclude needed. Bare ".Videos." was avoided (YouTube's Go client has service.Videos.List).
+# Not covered by signatures (detail/fix_hint only): HTTPS requirement for authenticated requests, webhook key length, request serialization changes,
+# Embedding.Embedding union, compaction output types, typed-header precedence, workload identity caches, Azure Identity dependency, AsStringCheckGrader
+# (too generic: other grader unions keep it).
+id: openai-2026-12-02-go-sdk-v4-removals
+vendor: OpenAI
+surface: OpenAI Go SDK v4.0.0 (github.com/openai/openai-go/v4), removed Assistants, Beta Threads and Videos APIs, retired model constants, renamed MultiGrader and Live types
+kind: sdk
+severity: breaking
+effective: '2026-12-02'
+summary: openai-go v4.0.0 (2026-12-02) removes the retired Assistants, Beta Threads and Videos APIs and three retired Chat model constants, and renames MultiGrader and Live delegation types, so code using them fails to compile after upgrading to /v4
+detail: 'v4 removes client.Beta.Assistants, client.Beta.Threads (Messages, Runs, Run Steps and their dedicated types and helpers; ChatKit threads, Files and Vector Stores remain), client.Videos with NewAndPoll, PollStatus and ListAutoPaging, openai.NewVideoService, the video request and response types, openai.ImageInputReferenceParam, Sora model constants and openai.BatchNewParamsEndpointV1Videos, and the constants ChatModelGPT4VisionPreview, ChatModelGPT3_5Turbo0613 and ChatModelGPT3_5Turbo16k0613 (from shared and their aliases in openai, conversations, live, realtime, responses and webhooks). MultiGraderParam.Graders and MultiGrader.Graders become maps keyed by grader name. In the live package the delegation function and MCP tool-choice types, union fields and accessors get shorter names, and DecisionItemCreateEventItemParam becomes DecisionItemCreateEventItemUnionParam. Other v4 changes compile but behave differently: authenticated requests require HTTPS (local loopback HTTP needs option.WithUnsafeAllowHTTP), webhook verification rejects legacy raw signing keys shorter than 24 bytes, optional booleans and required objects serialize differently, per-call options override typed headers, and Microsoft Entra ID users must declare their azidentity dependency. v4 requires Go 1.26 or later; the separate Vertex module stays on /v3.'
+signatures:
+- Beta.Assistants
+- Beta.Threads
+- client.Videos
+- Videos.NewAndPoll
+- Videos.PollStatus
+- Videos.ListAutoPaging
+- NewVideoService
+- VideoNewParams
+- ImageInputReferenceParam
+- BatchNewParamsEndpointV1Videos
+- VideoModelSora2
+- VideoModelSora2Pro
+- VideoModelSora2_2025_10_06
+- VideoModelSora2Pro2025_10_06
+- VideoModelSora2_2025_12_08
+- ChatModelGPT4VisionPreview
+- ChatModelGPT3_5Turbo0613
+- ChatModelGPT3_5Turbo16k0613
+- MultiGraderGradersUnion
+- MultiGraderGradersUnionParam
+- ResponsesDelegationConfigToolChoiceLiveFunctionToolChoiceParam
+- ResponsesDelegationConfigToolChoiceLiveMcpToolChoiceParam
+- ResponsesDelegationUpdateConfigToolChoiceLiveFunctionToolChoiceParam
+- ResponsesDelegationUpdateConfigToolChoiceLiveMcpToolChoiceParam
+- OfResponsesDelegationConfigToolChoiceLiveFunctionToolChoiceParam
+- OfResponsesDelegationConfigToolChoiceLiveMcpToolChoiceParam
+- OfResponsesDelegationUpdateConfigToolChoiceLiveFunctionToolChoiceParam
+- OfResponsesDelegationUpdateConfigToolChoiceLiveMcpToolChoiceParam
+- AsResponsesDelegationConfigToolChoiceLiveFunctionToolChoiceParam
+- AsResponsesDelegationConfigToolChoiceLiveMcpToolChoiceParam
+- DecisionItemCreateEventItemParam
+context:
+- openai-go/v4
+files:
+- '*.go'
+repo_context:
+- dep:go:github.com/openai/openai-go/v4@4.
+- openai-go/v4
+source_url: https://github.com/openai/openai-go/blob/v4.0.0/CHANGELOG.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-08'
+evidence:
+- 4.0.0 (2026-12-02)
+- Remove retired Assistants, Beta Threads, and Videos APIs and retired model constants.
+- Use named entries in MultiGrader.
+- url: https://github.com/openai/openai-go/blob/v4.0.0/docs/MIGRATION_4.0.0.md
+  text: Go v4 removes three constants from `shared`
+- url: https://github.com/openai/openai-go/blob/v4.0.0/docs/MIGRATION_4.0.0.md
+  text: Code that references them no longer compiles.
+fix_hint: 'When moving to openai-go/v4: replace Assistants and Threads with client.Conversations.New plus client.Responses.New (the migration guide has before/after code); remove Videos usage entirely (the Sora API shut down and has no direct replacement in the OpenAI API); replace ChatModelGPT4VisionPreview and the two GPT-3.5 Turbo 0613 constants with a model you have tested (the guide suggests evaluating openai.ChatModelGPT6Luna for image input and openai.ChatModelGPT5_6Terra); build MultiGrader Graders as map[string]openai.MultiGraderGraderUnionParam and set CalculateOutput to those names; use the shorter live delegation names (for example ResponsesDelegationConfigToolChoiceMcpParam) and live.DecisionItemCreateEventItemUnionParam. Also switch remote base URLs to https, use a legacy raw webhook signing key of at least 24 bytes if you sign with one (keep using the OpenAI-issued whsec_ secret for OpenAI webhooks), and add azidentity to go.mod if you use Entra ID.'

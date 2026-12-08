@@ -1,0 +1,65 @@
+# Written by an author agent on 2026-12-08 from the openai-java v5.0.0 CHANGELOG and docs/v5-migration/README.md at tag v5.0.0 (primary sources only), from lead #84.
+# Independent review (docs/REVIEW.md) 2026-12-08: fix, applied. SessionCreatedEvent.Session and SessionUpdatedEvent.Session still have the ofRealtime*CreateRequest
+# factories in 5.0.0, so their qualified forms are excluded (a bare Session.of... after importing them still hits; see GAPS). _additionalProperties() is still
+# public on 19 request-param types in 5.0.0, so detail and fix_hint now scope the removal to model types; the signature still matches those (see GAPS).
+# SDK-only change in com.openai:openai-java 5.0.0 (CHANGELOG "5.0.0 ... (2026-12-06)"). It bites when a project upgrades to 5.x; 4.x keeps compiling.
+# Severity breaking: the removed services, constants, _additionalProperties() and the renamed Realtime session factories fail to compile against 5.x.
+# Gating: apiwatch/deps.py has no Maven/Gradle ecosystem, so there is no dep: gate and no version gate (pom.xml puts artifactId and version on separate lines).
+# Scope is files: *.java and *.kt plus context "com.openai." (import and fully qualified forms), so only files that use the SDK are flagged.
+# Signatures are only identifiers the sources name: retired service accessors (beta().assistants()/threads(), videos(), evals()), EvalService/EvalServiceAsync,
+# the com.openai.models.videos/evals packages, _additionalProperties, the three chat-model and six image-model constants, and the two renamed
+# SessionUpdateEvent.Session factories. Not covered by signatures (detail/fix_hint only, too generic to match safely): Optional-returning getters
+# (response.id() -> idOrThrow()), Live delegation Tool/ToolChoice Visitor -> Handler, OpenAIException.headers() Optional, typed deletion results,
+# compacted history item types, Kotlin 2.3 requirement, Swagger annotation dependency.
+# beta().assistants() / beta().threads() miss a chain split across lines before .assistants()/.threads(); accepted to keep generic .threads() out.
+id: openai-2026-12-06-java-sdk-v5-removals
+vendor: OpenAI
+surface: OpenAI Java SDK 5.0.0 (com.openai:openai-java 5.x), removed Assistants, Threads, Videos and Evals services, retired model constants, _additionalProperties() and renamed Realtime session factories
+kind: sdk
+severity: breaking
+effective: '2026-12-06'
+summary: openai-java 5.0.0 (December 6, 2026) removed the Assistants, Threads, Videos and Evals bindings, three chat-model and six image-model constants and _additionalProperties(), so code using them fails to compile after upgrading to 5.x
+detail: 'Callers must recompile against v5, and Kotlin consumers need Kotlin 2.3 or later. v5 removes client.beta().assistants() and client.beta().threads() (including messages, runs and steps), videos() and the com.openai.models.videos models, evals(), EvalService, EvalServiceAsync and the com.openai.models.evals models, from blocking, async and raw clients. It removes the chat-model constants GPT_4_VISION_PREVIEW, GPT_3_5_TURBO_0613 and GPT_3_5_TURBO_16K_0613 and the image-model constants DALL_E_2, DALL_E_3, GPT_IMAGE_1, GPT_IMAGE_1_MINI, GPT_IMAGE_1_5 and CHATGPT_IMAGE_LATEST, and _additionalProperties() on model types (replaced by _allProperties(), which also includes declared fields). SessionUpdateEvent.Session factories ofRealtimeSessionCreateRequest and ofRealtimeTranscriptionSessionCreateRequest become ofRealtime and ofTranscription. Other source changes not matched by signatures: generated model getters such as response.id() now return Optional (use idOrThrow() for required reads); the Live delegation Tool and ToolChoice Visitor interfaces are replaced by Handler and match(); OpenAIException.headers() returns Optional<Headers>; container and Responses deletes return typed results; applications using Swagger @Schema annotations must declare the Swagger annotation dependency themselves.'
+signatures:
+- beta().assistants()
+- beta().threads()
+- .videos()
+- com.openai.models.videos
+- .evals()
+- EvalService
+- EvalServiceAsync
+- com.openai.models.evals
+- _additionalProperties
+- GPT_4_VISION_PREVIEW
+- GPT_3_5_TURBO_0613
+- GPT_3_5_TURBO_16K_0613
+- DALL_E_2
+- DALL_E_3
+- GPT_IMAGE_1
+- GPT_IMAGE_1_MINI
+- GPT_IMAGE_1_5
+- CHATGPT_IMAGE_LATEST
+- ofRealtimeSessionCreateRequest
+- ofRealtimeTranscriptionSessionCreateRequest
+context:
+- com.openai.
+exclude:
+- SessionCreatedEvent.Session.ofRealtimeSessionCreateRequest
+- SessionUpdatedEvent.Session.ofRealtimeSessionCreateRequest
+- SessionCreatedEvent.Session.ofRealtimeTranscriptionSessionCreateRequest
+- SessionUpdatedEvent.Session.ofRealtimeTranscriptionSessionCreateRequest
+files:
+- '*.java'
+- '*.kt'
+source_url: https://github.com/openai/openai-java/blob/v5.0.0/CHANGELOG.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-08'
+evidence:
+- '2026-12-06'
+- Remove retired Assistants, Threads, Videos and Evals bindings
+- three chat-model constants and six image-model constants
+- Replace the removed _additionalProperties() with _allProperties().
+- url: https://github.com/openai/openai-java/blob/v5.0.0/docs/v5-migration/README.md
+  text: GPT_IMAGE_1, GPT_IMAGE_1_MINI, GPT_IMAGE_1_5
+fix_hint: 'Before moving to openai-java 5.x: replace client.beta().assistants() and client.beta().threads() with Responses and Conversations; remove videos() calls, com.openai.models.videos imports and /v1/videos batch requests (Sora video generation has no one-to-one replacement); move evals() work to Promptfoo (fine-tuning graders stay on client.fineTuning().alpha().graders()); drop the removed chat-model constants for a supported model and pass a supported image model id with ImageModel.of(configuredModelId); replace _additionalProperties() on response models with _allProperties() (request-param bodies and list-param Metadata still expose _additionalProperties() in 5.0.0); rename ofRealtimeSessionCreateRequest to ofRealtime and ofRealtimeTranscriptionSessionCreateRequest to ofTranscription; use idOrThrow()-style getters where a value is required; build with Kotlin 2.3+ if you use Kotlin and align all SDK artifacts with openai-java-bom.'
