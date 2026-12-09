@@ -1,0 +1,37 @@
+# Independent review (docs/REVIEW.md) on 2026-12-09 by a separate fresh agent: pass, no changes. Source check ok.
+# Authored 2026-12-09 by an author agent from primary sources only (Markdown twins fetched 2026-12-09): the Gemini API
+# changelog (December 8, 2026 entry "Lyria RealTime deprecation"), the deprecations page (Lyria "Preview models"
+# callout and table), the lyria-realtime-exp model page, the "Real-time music generation using Lyria RealTime" guide
+# and the Live Music API reference. Not yet reviewed; needs an independent review per docs/REVIEW.md.
+# Severity: breaking. Every page dates the shutdown December 15, 2026 (within 180 days), says API requests won't
+# automatically reroute, Live Music sessions will fail with WebSocket close errors and REST calls to
+# lyria-realtime-exp will return HTTP 4xx errors. No routes_to: the deprecations table lists the replacement as "None".
+# Signatures: the model id (also matches "models/lyria-realtime-exp" as used in the guide's SDK samples), the
+# BidiGenerateMusic endpoint name (from the WSS path ...GenerativeService.BidiGenerateMusic), and the GenAI SDK method
+# live.music.connect (covers client.live.music.connect and client.aio.live.music.connect in the guide's Python and
+# JS samples). All are specific to this API, so no context scope. Exclude: none; no other record claims these ids.
+# No alias: no Google page lists one for lyria-realtime-exp.
+id: google-2026-12-15-lyria-realtime-exp-shutdown
+vendor: Google
+surface: Gemini API model lyria-realtime-exp and the Live Music API (BidiGenerateMusic)
+kind: model
+severity: breaking
+effective: '2026-12-15'
+summary: Google shuts down lyria-realtime-exp and the Live Music API (BidiGenerateMusic) on December 15, 2026, with no automatic reroute; Live Music sessions will fail and GenAI SDK live.music.connect calls stop working.
+detail: Google's December 8, 2026 changelog says lyria-realtime-exp (Lyria RealTime) is deprecated and will shut down on December 15, 2026, after which it will no longer be available in the Gemini API or Google AI Studio. API requests won't automatically reroute; Live Music sessions will fail with WebSocket close errors, and REST calls to lyria-realtime-exp will return HTTP 4xx errors. lyria-realtime-exp is the only model on the Live Music API (BidiGenerateMusic endpoint), so real-time streaming music generation and the Google GenAI SDK live.music.connect methods retire on the same date. Google says there is no drop-in real-time streaming replacement. The deprecations page lists lyria-realtime-exp (released May 20, 2025) with a December 15, 2026 shutdown date and "None" as the recommended replacement, pointing to lyria-3.5 and lyria-3-clip-preview for non-real-time music generation.
+signatures:
+- lyria-realtime-exp
+- BidiGenerateMusic
+- live.music.connect
+source_url: https://ai.google.dev/gemini-api/docs/changelog
+verified: true
+verified_by: claude
+verified_on: "2026-12-09"
+evidence:
+- Lyria RealTime deprecation
+- Live Music sessions will fail with WebSocket close errors
+- Google GenAI SDK live.music.connect methods will retire on the same date
+- There is no drop-in real-time streaming replacement
+- url: https://ai.google.dev/gemini-api/docs/deprecations.md.txt
+  text: lyria-realtime-exp is deprecated and will shut down on December 15, 2026
+fix_hint: Before December 15, 2026, remove or disable calls to lyria-realtime-exp, the Live Music API (BidiGenerateMusic) and GenAI SDK live.music.connect, as Google directs. Google offers no drop-in real-time streaming replacement; if non-real-time music generation fits your use case, rebuild that path on lyria-3.5 or lyria-3-clip-preview (see Google's "Generate music with Lyria 3.5" guide) and re-test output, latency and cost.

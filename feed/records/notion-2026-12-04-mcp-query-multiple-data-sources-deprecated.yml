@@ -1,0 +1,24 @@
+# Authored from the primary source (Notion changelog, changelog.md, and the MCP databases technical reference) on 2026-12-09 by an author agent.
+# Independent review (docs/REVIEW.md) on 2026-12-09 by a separate fresh agent: pass, no changes. Source check ok.
+# Note: the changelog entry is dated December 4, 2026 as served (the lead said December 2); effective and id use the date on the page.
+# Notion documents no OpenAI-client short name for this tool (tools-search-reference.md lists only fetch, search and ai-search), so the only signature is the full tool name.
+id: notion-2026-12-04-mcp-query-multiple-data-sources-deprecated
+vendor: Notion MCP
+surface: 'MCP tool notion-query-multiple-data-sources → notion-query-data-sources (mode "sql")'
+kind: mcp
+severity: deprecation
+effective: "2026-12-04"
+summary: From December 4, 2026, Notion MCP deprecates notion-query-multiple-data-sources and no longer lists it in tools/list; calls still work for now and run as SQL mode in notion-query-data-sources
+detail: 'Notion deprecated notion-query-multiple-data-sources on December 4, 2026, and the tool no longer appears in tools/list, so agents that pick tools from a fresh tool list will not see it. Calls to the old tool name still work for now: they run as SQL mode in notion-query-data-sources, and the result names that tool. Notion tells callers to call notion-query-data-sources instead with the same values as {"data": {"mode": "sql", "data_source_urls": [...], "query": "...", "params": [...]}}; SQL mode takes one or more data source URLs, so it handles the same joins, unions, and totals. No removal date is given ("still work for now").'
+signatures: ["notion-query-multiple-data-sources"]
+source_url: "https://developers.notion.com/page/changelog"
+verified: true
+verified_by: claude
+verified_on: "2026-12-09"
+evidence:
+  - "Deprecating the multiple data source query tool in Notion MCP"
+  - "is deprecated and no longer listed"
+  - "Calls to the old tool name still work for now"
+  - "December 4, 2026"
+  - {url: "https://developers.notion.com/guides/mcp/tools-databases-reference.md", text: "Pass `mode: \"sql\"` and one or more `data_source_urls`"}
+fix_hint: 'Call notion-query-data-sources instead, passing the same values as {"data": {"mode": "sql", "data_source_urls": [...], "query": "...", "params": [...]}}, and remove notion-query-multiple-data-sources from allowlists and prompts. SQL across more than one data source needs a Business or Enterprise plan with Notion AI; on other plans it returns an error.'
