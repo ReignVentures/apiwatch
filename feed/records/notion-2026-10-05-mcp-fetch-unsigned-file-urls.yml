@@ -1,3 +1,6 @@
+# Repair 2026-12-10: tools-search-reference.md now says include_file_urls "is accepted but has no effect" and that
+# Files & media properties are cited by references too (the October 5 changelog entry still says otherwise; the
+# reference page is the newer statement). Detail and fix_hint now point only to notion-get-file-download-urls.
 # Independent review 2026-11-03: pass.
 # Repair 2026-11-03: Notion split the Supported tools page into category pages; the include_file_urls evidence now
 # cites the Search and read technical reference (tools-search-reference.md). All claims re-checked there, in
@@ -16,17 +19,17 @@ surface: MCP tool notion-fetch (fetch for OpenAI clients) — file links in page
 kind: mcp
 severity: silent
 effective: "2026-10-05"
-summary: notion-fetch page markdown now cites files in page blocks by notion-file-block:// references instead of signed URLs, unless include_file_urls is true
-detail: Page markdown from notion-fetch in Notion MCP now cites files in page blocks by stable notion-file-block:// references and doesn't sign them. Files in database properties are still signed inline. include_file_urls defaults to false; passing include_file_urls true returns a references map from each reference to a signed URL (for ChatGPT connections, fetch puts it in metadata.references). The new notion-get-file-download-urls tool takes up to 25 references and returns files with reference, url, and expiry_time, plus unresolved references with a reason; those URLs expire after a few minutes. Code that read download links straight out of fetched page markdown now gets references, with no error.
+summary: notion-fetch page markdown now cites uploaded files by notion-file-block:// references instead of signed URLs; include_file_urls no longer has an effect
+detail: Page markdown from notion-fetch in Notion MCP now cites files uploaded to Notion by stable notion-file-block:// references and doesn't sign them. The October 5 changelog said this for files in page blocks and offered include_file_urls true as a way back to signed URLs; Notion's current Search and read reference says files in page blocks and in Files & media properties are cited this way and that include_file_urls is accepted but has no effect. To get download URLs, call notion-get-file-download-urls, which takes up to 25 references and returns files with reference, url, and expiry_time, plus unresolved references with a reason; those URLs expire after a few minutes. Code that read download links straight out of fetched page markdown now gets references, with no error.
 signatures: ["notion-fetch"]
 context: ["notion"]
 source_url: "https://developers.notion.com/page/changelog"
 verified: true
 verified_by: claude
-verified_on: "2026-11-03"
+verified_on: "2026-12-10"
 evidence:
   - "notion-fetch no longer signs file URLs by default"
   - "stable notion-file-block:// references, without signed URLs"
   - "October 5, 2026"
-  - {url: "https://developers.notion.com/guides/mcp/tools-search-reference.md", text: "include_file_urls defaults to false."}
-fix_hint: Where you need file downloads from fetched page markdown, pass include_file_urls true to notion-fetch and read the references map, or call notion-get-file-download-urls with up to 25 notion-file-block:// references copied exactly from the markdown. URLs from notion-get-file-download-urls expire after a few minutes, so request fresh ones when needed. When you edit or copy page markdown, keep the notion-file-block:// references, not the signed URLs.
+  - {url: "https://developers.notion.com/guides/mcp/tools-search-reference.md", text: "include_file_urls is accepted but has no effect."}
+fix_hint: Where you need file downloads from fetched page markdown, call notion-get-file-download-urls with up to 25 notion-file-block:// references copied exactly from the markdown; don't rely on include_file_urls. The URLs expire after a few minutes, so request fresh ones when needed. When you edit or copy page markdown, keep the notion-file-block:// references, not the signed URLs.
