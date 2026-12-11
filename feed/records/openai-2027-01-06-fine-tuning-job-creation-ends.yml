@@ -1,33 +1,32 @@
+# Independent review 2026-12-11 by a fresh reviewer agent: pass, no edits.
 # Written by Claude on 2026-11-19 from the deprecations page (Feature and endpoint deprecations row, notice May 7, 2026, and the "Update to OpenAI's self-serve fine-tuning" timeline it links), the Supervised fine-tuning guide, and the fine-tuning jobs API reference (POST /fine_tuning/jobs; Python client.fine_tuning.jobs.create, TypeScript client.fineTuning.jobs.create).
-# Only job creation ends; inference on fine-tuned models goes on until each base model shuts down (other records date those). So the signatures are the create call. The raw path /v1/fine_tuning/jobs is also the list-jobs path (GET), which the sources don't say stops; that line would be flagged too. exclude "/v1/fine_tuning/jobs/" keeps per-job calls (retrieve, cancel, events, checkpoints) off.
-# context "openai": other providers expose the same shapes (Mistral's SDK has client.fine_tuning.jobs.create; not confirmed from Mistral's docs, which render in the browser) and Azure OpenAI uses the same SDK with its own timeline; a file naming AzureOpenAI still opens the gate. Fine-tuning graders (/v1/fine_tuning/alpha/graders) are not signed: the timeline doesn't date them.
-# Independent review (docs/REVIEW.md) on 2026-11-19: fix: added exclude "/v1/fine_tuning/jobs?" so a list-jobs GET with a query string (the list reference's own curl form) is no longer flagged. Keeping the bare /v1/fine_tuning/jobs signature is acceptable: it is the create reference's curl form for raw-HTTP job creation, which the SDK signatures miss. A bare-path GET with no query string (or a URL constant used only for listing) still matches; that false positive is logged for docs/GAPS.md. All other fields checked against the deprecations row and fine-tuning timeline, the Supervised fine-tuning guide and the jobs reference (Python fine_tuning.jobs.create, TypeScript fineTuning.jobs.create); no other changes.
-# 2026-11-25 night shift: OpenAI moved the cutoff up from January 6, 2027 to December 15, 2026 (deprecations row and the "Update to OpenAI's self-serve fine-tuning" timeline, Supervised fine-tuning guide). effective, summary, detail, fix_hint and the dated evidence re-quoted; the id keeps its original date so record links stay stable. Signatures and scope unchanged. verified reset to false pending review.
-# 2026-11-25 independent review (docs/REVIEW.md, fresh agent): fix: summary now says self-serve fine-tuning jobs, applied. apiwatch check ok.
+# Independent review (docs/REVIEW.md) on 2026-11-19: fix: added exclude "/v1/fine_tuning/jobs?" for list-jobs GETs. 2026-11-25 night shift: cutoff moved up from January 6, 2027 to December 15, 2026; effective, prose and dated evidence re-quoted; id kept for stable links. 2026-11-25 independent review: fix (summary wording), applied.
+# Re-authored by Claude on 2026-12-11 after the source check found evidence missing ("Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access", "moving that cutoff up to December 15, 2026", "no organization can create new self-serve fine-tuning jobs"). The deprecations row now reads "Self-serve fine-tuning API and dashboard", and the "Update to OpenAI's self-serve fine-tuning" section now lists the /v1/fine_tuning endpoints that shut down on December 15: /jobs and its subpaths (create, look up past jobs, events and checkpoints by job ID), /checkpoints/{fine_tuned_model_checkpoint}/permissions and its subpaths, /alpha/graders/run and /alpha/graders/validate, and /model_limits; the Fine-tuning dashboard tab is removed too. So the change is no longer only job creation. Rewrote surface, summary, detail, fix_hint and evidence from the current page. Signatures broadened: Python fine_tuning.jobs / TypeScript fineTuning.jobs (matches every jobs method: create, list, retrieve, cancel, list_events/listEvents, pause, resume, checkpoints.list, per the Python and TypeScript API reference pages), fine_tuning.checkpoints.permissions / fineTuning.checkpoints.permissions, fine_tuning.alpha.graders / fineTuning.alpha.graders, and the raw-path prefix /v1/fine_tuning/ (every endpoint under it is listed as shutting down). The old excludes (/v1/fine_tuning/jobs/ and /v1/fine_tuning/jobs?) are dropped because per-job and list calls now stop too, which also clears the list-GET false positive noted in GAPS. Token-aware matching keeps fine_tuning.jobs off the "fine_tuning.job" object string. /v1/fine_tuning/model_limits is covered only by the path prefix; no SDK method for it appears in the reference. Not matched: Go and Java call forms (client.FineTuning..., client.fineTuning().alpha().graders()). context "openai" kept (Mistral's SDK shape and Azure OpenAI, as before). Id and severity unchanged. verified reset to false pending review.
 id: openai-2027-01-06-fine-tuning-job-creation-ends
 vendor: OpenAI
-surface: Fine-tuning job creation (POST /v1/fine_tuning/jobs)
+surface: Self-serve fine-tuning API (/v1/fine_tuning jobs and their subpaths, checkpoint permissions, alpha graders run and validate, model_limits) and the dashboard Fine-tuning tab
 kind: rest
 severity: breaking
 effective: "2026-12-15"
-summary: From December 15, 2026 (moved up from January 6, 2027), no OpenAI organization can create new self-serve fine-tuning jobs; existing fine-tuned models keep serving inference until their base model shuts down
-detail: "Notice date May 7, 2026. OpenAI's deprecations page lists self-serve fine-tuning job creation with a December 15, 2026 date and status Restricted access, pointing to its fine-tuning timeline, which says OpenAI moved the cutoff up from the previously announced January 6, 2027 to December 15, 2026. That timeline stopped job creation for organizations that had never run fine-tuning (May 7, 2026) and for those with no fine-tuned model inference in the past 60 days (July 2, 2026), and says that starting December 15, 2026 no organization can create new self-serve fine-tuning jobs. Inference on each existing fine-tuned model continues until OpenAI retires its underlying base model. The Supervised fine-tuning guide says eligible existing customers can create training jobs until December 15, 2026, unless the base model shuts down earlier. OpenAI names no replacement for training new fine-tuned models."
+summary: On December 15, 2026 (moved up from January 6, 2027), OpenAI shuts down the self-serve fine-tuning API and dashboard, so the /v1/fine_tuning jobs, checkpoint permissions, grader and model limits endpoints stop working; existing fine-tuned models keep serving inference until their base model shuts down
+detail: "Notice date May 7, 2026. OpenAI's deprecations page lists the self-serve fine-tuning API and dashboard with a December 15, 2026 date and status Restricted access, pointing to its fine-tuning timeline. That section says OpenAI will stop accepting new self-serve fine-tuning jobs and remove the Fine-tuning tab from the Platform dashboard on December 15, 2026, which moves the cutoff for new jobs up from January 6, 2027. It lists the endpoints under /v1/fine_tuning that shut down that day: /jobs and its subpaths (no creating jobs, looking up past jobs, or listing events and checkpoints by job ID), /checkpoints/{fine_tuned_model_checkpoint}/permissions and its subpaths (no listing, granting or revoking checkpoint access through the API; existing permissions remain in place), /alpha/graders/run and /alpha/graders/validate (no running or validating standalone fine-tuning graders), and /model_limits (no retrieving training limits). After the shutdown, job status and history can't be checked in the dashboard or the API, so OpenAI says to save job details, training events and checkpoint metrics before December 15. Earlier steps stopped job creation for organizations that had never run fine-tuning (May 7, 2026) and for those with no fine-tuned model inference in the past 60 days (July 2, 2026). Each fine-tuned model ID can still be used for inference through Chat Completions and Responses until its base model shuts down; GET /v1/models lists the fine-tuned models a project can access. OpenAI names no replacement for training new fine-tuned models."
 signatures:
-- fine_tuning.jobs.create
-- fineTuning.jobs.create
-- /v1/fine_tuning/jobs
-exclude:
-- /v1/fine_tuning/jobs/
-- /v1/fine_tuning/jobs?
+- fine_tuning.jobs
+- fineTuning.jobs
+- fine_tuning.checkpoints.permissions
+- fineTuning.checkpoints.permissions
+- fine_tuning.alpha.graders
+- fineTuning.alpha.graders
+- /v1/fine_tuning/
 context: ["openai"]
 source_url: https://developers.openai.com/api/docs/deprecations
 verified: true
 verified_by: claude
-verified_on: '2026-11-25'
+verified_on: '2026-12-11'
 evidence:
-- Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access
-- moving that cutoff up to December 15, 2026
-- no organization can create new self-serve fine-tuning jobs
-- {url: "https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md", text: "create training jobs until December 15, 2026"}
-- {url: "https://developers.openai.com/api/reference/resources/fine_tuning/subresources/jobs/methods/create.md", text: "api.openai.com/v1/fine_tuning/jobs"}
-fix_hint: Run any training you still need before December 15, 2026, and remove automated job creation that would start failing then. Existing fine-tuned models keep serving inference until their base model's shutdown date on OpenAI's deprecations page, so plan to move those workloads to a current base model by that date; OpenAI names no replacement for creating new fine-tunes.
+- Dec 15, 2026 | Self-serve fine-tuning API and dashboard | Restricted access
+- This moves the cutoff for new jobs up from January 6, 2027.
+- You can no longer create jobs, look up past jobs
+- You can no longer run or validate standalone fine-tuning graders.
+- until its base model shuts down
+fix_hint: Before December 15, 2026, submit any training you still need and save the job details, training events and checkpoint metrics you want to keep, because job status and history become unavailable. Then remove code that calls /v1/fine_tuning endpoints (creating, listing, retrieving, cancelling, pausing or resuming jobs, reading events or checkpoints, managing checkpoint permissions, running or validating fine-tuning graders, reading model limits). Use GET /v1/models to find your fine-tuned models; they keep serving inference through Chat Completions and Responses until their base model's shutdown date on OpenAI's deprecations page, so plan to move those workloads to a current base model by then. OpenAI names no replacement for creating new fine-tunes.

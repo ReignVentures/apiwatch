@@ -5,7 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import worker, { handle, matchRecord, answerFor, TOOLS } from "../../apiwatch/mcp_worker.js";
+import worker, { handle, matchRecord, answerFor, TOOLS, SKILL_MD, SKILL_URI } from "../../apiwatch/mcp_worker.js";
+import { createHash } from "node:crypto";
 
 const URL_ = "https://apiwatch.example/mcp";
 const MODERN = "2026-07-28";
@@ -88,7 +89,8 @@ test("server/discover lists versions, capabilities and identity", async () => {
   const res = r.body.result;
   assert.equal(res.resultType, "complete");
   assert.deepEqual(res.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]);
-  assert.deepEqual(res.capabilities, { tools: { listChanged: false } });
+  assert.deepEqual(res.capabilities, { tools: { listChanged: false }, resources: {},
+                                       extensions: { "io.modelcontextprotocol/skills": {} } });
   assert.equal(res._meta[META + "serverInfo"].name, "apiwatch");
   assert.ok(res.ttlMs > 0 && res.cacheScope === "public");
 });
@@ -151,7 +153,7 @@ test("Mcp-Name may be base64 encoded", async () => {
 });
 
 test("unknown modern method is 404 with -32601", async () => {
-  const r = await modern("resources/list");
+  const r = await modern("prompts/list");
   assert.equal(r.status, 404);
   assert.equal(r.body.error.code, -32601);
 });
@@ -195,7 +197,7 @@ test("legacy tools/list and tools/call work without a session or a prior initial
 });
 
 test("legacy unknown method is -32601 with HTTP 200 (a 404 means 'session gone' to 2025 clients)", async () => {
-  const r = await legacy("resources/list");
+  const r = await legacy("prompts/list");
   assert.equal(r.status, 200);
   assert.equal(r.body.error.code, -32601);
 });
@@ -562,4 +564,58 @@ test("rerouted models say rerouted, not stops working (same wording as site.py)"
   assert.equal(whatHappens(r("silent", "2026-10-08", "m-3"), "2026-11-11"), "has been rerouted to m-3 since Oct 8, 2026");
   assert.equal(whatHappens(r("deprecation", "2026-11-06", "m-3"), "2026-11-11"), "is deprecated and has been rerouted to m-3 since Nov 6, 2026");
   assert.equal(whatHappens(r("breaking", "2026-12-01"), "2026-11-11"), "stops working on Dec 1, 2026");
+});
+
+// ---------- skills (io.modelcontextprotocol/skills) ----------
+
+test("skills/list serves one skill whose manifest matches the bytes resources/read returns", async () => {
+  const r = await modern("skills/list");
+  assert.equal(r.status, 200, r.raw);
+  const res = r.body.result;
+  assert.equal(res.resultType, "complete");
+  assert.ok(res.ttlMs > 0 && res.cacheScope === "public");
+  assert.equal(res.nextCursor, undefined);
+  assert.equal(res.skills.length, 1);
+  const s = res.skills[0];
+  assert.equal(s.uri, "skill://apiwatch-check/SKILL.md");
+  assert.equal(s.frontmatter.name, "apiwatch-check");
+  assert.equal(s.uri.split("/").at(-2), s.frontmatter.name);
+  const read = (await modern("resources/read", { uri: s.uri })).body.result;
+  assert.equal(read.resultType, "complete");
+  assert.equal(read.contents.length, 1);
+  assert.equal(read.contents[0].mimeType, "text/markdown");
+  const bytes = Buffer.from(read.contents[0].text, "utf8");
+  assert.deepEqual(s.resources, [{ uri: s.uri, digest: "sha256:" + createHash("sha256").update(bytes).digest("hex"), size: bytes.length }]);
+});
+
+test("SKILL.md frontmatter equals the listed frontmatter and the text has no dashes", async () => {
+  const m = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(SKILL_MD);
+  assert.ok(m, "SKILL.md starts with name and description frontmatter");
+  const s = (await modern("skills/list")).body.result.skills[0];
+  assert.deepEqual(s.frontmatter, { name: m[1], description: m[2] });
+  assert.ok(!/[\u2013\u2014]/.test(SKILL_MD), "no en or em dashes");
+  for (const t of TOOLS) if (/^(check_model|check_identifiers|list_upcoming|mcp_server_changes)$/.test(t.name)) assert.ok(SKILL_MD.includes(t.name));
+});
+
+test("skills/get answers the skill and refuses unknown uris with -32602", async () => {
+  const ok = (await modern("skills/get", { uri: SKILL_URI })).body.result;
+  assert.equal(ok.resultType, "complete");
+  assert.equal(ok.skill.uri, SKILL_URI);
+  assert.ok(ok.ttlMs > 0 && ok.cacheScope === "public");
+  for (const uri of ["skill://other/SKILL.md", undefined, 5]) {
+    const r = await modern("skills/get", { uri });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.error.code, -32602);
+  }
+  assert.equal((await modern("resources/read", { uri: "skill://apiwatch-check/x.md" })).body.error.code, -32602);
+  assert.equal((await modern("skills/list", { cursor: "x" })).body.error.code, -32602);
+});
+
+test("resources/list names the skill file; legacy clients get the same skill methods", async () => {
+  const list = (await modern("resources/list")).body.result;
+  assert.deepEqual(list.resources.map((x) => [x.uri, x.mimeType]), [[SKILL_URI, "text/markdown"]]);
+  const r = await legacy("skills/list");
+  assert.equal(r.body.result.skills[0].uri, SKILL_URI);
+  const rd = await legacy("resources/read", { uri: SKILL_URI });
+  assert.equal(rd.body.result.contents[0].text, SKILL_MD);
 });

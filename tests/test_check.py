@@ -115,7 +115,7 @@ def test_docs_sites_use_the_markdown_twin():
     r = check.check_record(rec(source_url=url, evidence=["gadget-7", "2026-12-01"]), fake({url + ".md": MD}))
     assert r.status == "ok"
     assert check._candidates("https://ai.google.dev/gemini-api/docs/deprecations")[0].endswith(".md.txt")
-    assert check._candidates("https://github.com/o/r/releases/tag/v1") == ["https://github.com/o/r/releases/tag/v1"]
+    assert check._candidates("https://github.com/o/r/releases/tag/v1")[-1] == "https://github.com/o/r/releases/tag/v1"
 
 
 def test_unreviewed_record_without_evidence():
@@ -153,3 +153,79 @@ def test_github_files_use_the_raw_twin():
                            fake({url: TimeoutError("503"), "https://raw.githubusercontent.com/o/r/main/MIGRATION.md": "## Removed: widget"}),
                            sleep=NOSLEEP)
     assert r.status == "ok"
+
+
+def test_github_pages_use_the_api_and_raw_hosts():
+    assert check._candidates("https://github.com/o/r/releases/tag/v1.2.0") == [
+        "https://api.github.com/repos/o/r/releases/tags/v1.2.0", "https://github.com/o/r/releases/tag/v1.2.0"]
+    assert check._candidates("https://github.com/o/r/issues/12#issuecomment-1")[0] == "https://api.github.com/repos/o/r/issues/12"
+    assert check._candidates("https://github.com/o/r/pull/34/files")[0] == "https://api.github.com/repos/o/r/pulls/34"
+    assert check._candidates("https://github.com/o/r/wiki/Migration-guide-for-v15")[0] == (
+        "https://raw.githubusercontent.com/wiki/o/r/Migration-guide-for-v15.md")
+    assert check._candidates("https://github.com/o/r") == ["https://github.com/o/r"]
+
+
+def test_github_release_403_falls_back_to_the_api():
+    url = "https://github.com/o/r/releases/tag/v2.0.0"
+    api = "https://api.github.com/repos/o/r/releases/tags/v2.0.0"
+    body = check.github_api_text(json.dumps({"tag_name": "v2.0.0", "name": "v2.0.0", "body": "### Breaking\n* Removed `widget()` ([#9](https://x))"}))
+    r = check.check_record(rec(source_url=url, evidence=["Removed widget()", "v2.0.0"]),
+                           fake({url: OSError("HTTP Error 403: Forbidden"), api: body}), sleep=NOSLEEP)
+    assert r.status == "ok"
+
+
+def test_github_api_text_keeps_title_and_body_and_passes_other_json():
+    t = check.github_api_text('{"title": "Drop X", "body": "X is gone", "created_at": "2026-01-02T00:00:00Z", "user": {"login": "a"}}')
+    assert "drop x" in check.normalize(t) and "x is gone" in check.normalize(t) and "2026-01-02" in t and "login" not in t
+    assert check.github_api_text('{"body": null, "name": "v1"}') == "v1"
+    assert check.github_api_text("[1, 2]") == "[1, 2]"
+    assert check.github_api_text("<html>blocked</html>") == "<html>blocked</html>"
+
+
+def test_github_release_text_has_published_date_not_commit_date():
+    t = check.github_api_text(json.dumps({"tag_name": "v1.10.0", "name": "v1.10.0", "body": "b",
+                                          "created_at": "2026-08-18T15:38:43Z", "published_at": "2026-08-19T17:36:14Z"}))
+    assert "2026-08-19T17:36:14Z" in t and "2026-08-18" not in t
+
+
+def test_github_api_fields_dont_join_into_one_phrase():
+    t = check.normalize(check.github_api_text(json.dumps({"tag_name": "v2", "name": "Widget", "body": "removed"})))
+    assert "v2 widget" not in t and "widget removed" not in t
+
+
+def test_github_release_tags_are_encoded_for_the_api():
+    assert check._candidates("https://github.com/o/r/releases/tag/pkg/v1")[0] == "https://api.github.com/repos/o/r/releases/tags/pkg%2Fv1"
+    assert check._candidates("https://github.com/o/r/releases/tag/ai%405.0.0")[0] == "https://api.github.com/repos/o/r/releases/tags/ai%405.0.0"
+
+
+def test_github_api_gone_and_blocked():
+    url = "https://github.com/o/r/releases/tag/v9"
+    api = "https://api.github.com/repos/o/r/releases/tags/v9"
+    r = check.check_record(rec(source_url=url, evidence=["widget-9 removed"]),
+                           fake({api: check.PageGone("HTTP 404"), url: OSError("HTTP Error 403: Forbidden")}), sleep=NOSLEEP)
+    assert r.status == "error"
+    r = check.check_record(rec(source_url=url, evidence=["widget-9 removed"]),
+                           fake({api: check.PageGone("HTTP 404"), url: check.PageGone("HTTP 404")}), sleep=NOSLEEP)
+    assert r.status == "missing" and "gone" in r.missing[0]
+
+
+def test_fetch_sends_the_token_only_to_the_github_api(monkeypatch):
+    seen = []
+
+    class Resp:
+        def __init__(self, body): self.body = body
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n): return self.body
+
+    def urlopen(req, timeout):
+        seen.append((req.full_url, dict(req.header_items())))
+        return Resp(b'{"tag_name": "v1", "body": "Removed widget"}' if "api.github.com" in req.full_url else b"<p>page</p>")
+
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    monkeypatch.setattr(check.urllib.request, "urlopen", urlopen)
+    assert check.fetch("https://api.github.com/repos/o/r/releases/tags/v1") == "v1 \u00b6 Removed widget"
+    assert check.fetch("https://v.example/page") == "<p>page</p>"
+    (api_url, api_h), (_, other_h) = seen
+    assert api_h["Authorization"] == "Bearer t0ken" and api_h["Accept"] == "application/vnd.github+json"
+    assert "Authorization" not in other_h and "text/markdown" in other_h["Accept"]

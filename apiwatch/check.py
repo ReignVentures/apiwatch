@@ -16,6 +16,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -76,9 +77,10 @@ class PageGone(OSError):
 
 
 def fetch(url: str, timeout: float = 30) -> str:
+    api = url.startswith("https://api.github.com/")
     headers = {"User-Agent": "apiwatch-check/0.1 (+https://apiwatch.reignventures.co)",
-               "Accept": "text/markdown, text/html;q=0.9, */*;q=0.8"}
-    if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
+               "Accept": "application/vnd.github+json" if api else "text/markdown, text/html;q=0.9, */*;q=0.8"}
+    if api and os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"   # shared runners hit the anonymous limit
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
@@ -89,16 +91,46 @@ def fetch(url: str, timeout: float = 30) -> str:
         raise
     if len(body) > MAX_BYTES:
         raise OSError(f"page larger than {MAX_BYTES} bytes")
-    return body.decode("utf-8", errors="replace")
+    text = body.decode("utf-8", errors="replace")
+    return github_api_text(text) if api else text
+
+
+def github_api_text(text: str) -> str:
+    """The visible text of a GitHub API release, issue or pull request: its tag, name or title, dates and Markdown body.
+
+    The HTML page shows the dates in <relative-time datetime="..."> attributes, so evidence taken from it can be one.
+    A release page shows only published_at (its created_at is the tagged commit's date), so that is left out for
+    releases. Fields are joined with a mark that isn't whitespace, so evidence can't match across two of them."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return text                                  # not JSON (a proxy page): its text simply won't hold the evidence
+    if not isinstance(data, dict) or not any(k in data for k in ("body", "name", "title", "tag_name")):
+        return text
+    keys = (("tag_name", "name", "published_at", "body") if "tag_name" in data
+            else ("title", "name", "created_at", "merged_at", "body"))
+    return " \u00b6 ".join(str(data[k]) for k in keys if data.get(k))
 
 
 _GITHUB_BLOB = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/blob/(.+?)(?:[?#].*)?$")
+# github.com HTML pages answer 403 from some networks (the night-shift proxy); the API and raw hosts carry the same text
+_GITHUB_RELEASE = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/releases/tag/([^?#]+)(?:[?#].*)?$")
+_GITHUB_ISSUE = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/(issues|pull)/(\d+)(?:[/?#].*)?$")
+_GITHUB_WIKI = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/wiki/([^/?#]+)(?:[?#].*)?$")
 
 
 def _candidates(url: str) -> list[str]:
     # a file on github.com: the raw copy has the same text and doesn't rate-limit or 503 like the HTML view
     if m := _GITHUB_BLOB.match(url):
         return [f"https://raw.githubusercontent.com/{m.group(1)}/{m.group(2)}/{m.group(3)}", url]
+    if m := _GITHUB_RELEASE.match(url):
+        tag = urllib.parse.quote(urllib.parse.unquote(m.group(3)), safe="")   # a tag may hold "/" or "@"
+        return [f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/releases/tags/{tag}", url]
+    if m := _GITHUB_ISSUE.match(url):
+        kind = "pulls" if m.group(3) == "pull" else "issues"
+        return [f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}/{kind}/{m.group(4)}", url]
+    if m := _GITHUB_WIKI.match(url):
+        return [f"https://raw.githubusercontent.com/wiki/{m.group(1)}/{m.group(2)}/{m.group(3)}.md", url]
     for prefix, suffix in _MD_TWINS:
         if url.startswith(prefix) and not url.endswith((".md", ".txt")):
             return [url.split("#")[0] + suffix, url]
