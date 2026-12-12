@@ -153,9 +153,10 @@ def test_canonical_urls_sitemap_and_robots(tmp_path):
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [e.text for e in ET.parse(out / "sitemap.xml").getroot().findall("s:url/s:loc", ns)]
     assert "https://feed.example.com/records/acme-2026-10-01-soon" in locs and "https://feed.example.com/vendors/beta-mcp" in locs
-    assert not any("draft" in u or "demo" in u for u in locs) and len(locs) == 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 3   # index, upcoming, pro, mcp-server, how-it-works, retired, ids, mcp-servers
+    assert not any("draft" in u or "demo" in u for u in locs) and len(locs) == 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 2 + 3   # index, upcoming, pro, mcp-server, how-it-works, retired, january-2027, ids, mcp-servers
     assert "https://feed.example.com/upcoming" in locs and "https://feed.example.com/ids/" in locs
     assert "https://feed.example.com/retired" in locs
+    assert "https://feed.example.com/january-2027" in locs
     assert "Sitemap: https://feed.example.com/sitemap.xml" in (out / "robots.txt").read_text()
 
 
@@ -861,8 +862,10 @@ def test_llms_txt(tmp_path):
         if url.startswith("https://feed.example.com/"):
             path = url.removeprefix("https://feed.example.com/")
             assert any((out / c).is_file() for c in (path or "index.html", path + ".html", path + "index.html")), url
-    # no counts or dates that go stale, no dashes, no HTML
-    assert not re.search(r"\b20\d\d\b", text) and "<" not in text and "—" not in text and "–" not in text
+    # no counts or dates that go stale (the wave page's fixed month aside), no dashes, no HTML
+    assert links["January 2027 model retirements and API changes"] == "https://feed.example.com/january-2027"
+    rest = "\n".join(l for l in lines if "january-2027" not in l)
+    assert not re.search(r"\b20\d\d\b", rest) and "<" not in text and "—" not in text and "–" not in text
     assert not re.search(r"\b\d+ (records|models|ids|vendors|changes)\b", text)
     # served as plain text, linked from no page, not in the sitemap, CSP untouched
     headers = (out / "_headers").read_text()
@@ -878,3 +881,150 @@ def test_llms_txt_without_a_base_url_points_at_the_live_site(tmp_path):
     build(tmp_path)
     text = (tmp_path / "site" / "llms.txt").read_text()
     assert f"]({site.LIVE_URL}upcoming)" in text and f"`{site.LIVE_URL}mcp`" in text
+
+
+def wave_fixture(tmp_path) -> Path:
+    """Records around January 2027: three in it (one scoped, two on one date), plus ones just outside and a draft."""
+    d = tmp_path / "waverecs"
+    d.mkdir()
+    rows = [
+        rec("acme-2027-01-20-model", summary="Acme retires acme-1", effective="2027-01-20", kind="model",
+            signatures=["acme-1", "acme-1-2025"], fix_hint="Switch acme-1 to acme-3 before January 20, 2027.",
+            **{**REVIEWED, "verified_on": "2026-12-01"}),
+        rec("beta-2027-01-06-model", vendor="Beta", summary="Beta retires beta-tts", effective="2027-01-06",
+            kind="model", signatures=["beta-tts"], fix_hint="Move to beta-voice.", **REVIEWED),
+        rec("acme-2027-01-06-rest", summary="Acme ends fast mode in the EU", effective="2027-01-06",
+            signatures=["acme-2"], context=[["tier", "fast"]], **REVIEWED),
+        rec("acme-2027-01-31-last", summary="Acme deprecates acme-old on the last day", effective="2027-01-31",
+            kind="model", severity="deprecation", signatures=["acme-old"],
+            **{**REVIEWED, "source_url": "javascript:alert(1)"}),
+        rec("acme-2026-12-31-before", summary="Acme changes in December", effective="2026-12-31", **REVIEWED),
+        rec("acme-2027-02-01-after", summary="Acme changes in February", effective="2027-02-01", **REVIEWED),
+        rec("acme-2027-01-10-draft", summary="Acme draft in January", effective="2027-01-10", kind="model"),
+    ]
+    for r in rows:
+        (d / f"{r['id']}.yml").write_text(yaml.safe_dump(r))
+    return d
+
+
+def test_january_page(tmp_path):
+    recs = wave_fixture(tmp_path)
+    site.build(recs, tmp_path / "site", today=date(2026, 12, 12), base_url="https://feed.example.com")
+    out = tmp_path / "site"
+    page = (out / "january-2027.html").read_text()
+    title = "Acme and Beta model retirements and API changes in January 2027"
+    assert f"<title>{title} · apiwatch</title>" in page and f"<h1>{title}</h1>" in page
+    assert '<link rel="canonical" href="https://feed.example.com/january-2027">' in page
+    # only published records dated in January, soonest first, most severe first on a shared date, then by id
+    ids = re.findall(r'<section class="record" id="([^"]+)"', page)
+    assert ids == ["acme-2027-01-06-rest", "beta-2027-01-06-model", "acme-2027-01-20-model", "acme-2027-01-31-last"]
+    entries = "".join(re.findall(r'<section class="record".*?</section>', page, re.S))
+    assert "December" not in entries and "February" not in entries and "draft" not in entries
+    assert "4 tracked changes dated in January 2027" in page
+    assert ("These vendor changes land in January 2027. Each one can break or change the behavior of code that "
+            "depends on it, from the date shown.") in page
+    # the action snippet comes before the first entry
+    assert page.count('<aside class="cta"') == 1 and page.index('<aside class="cta"') < page.index('<section class="record"')
+    one = page[page.index('id="acme-2027-01-20-model"'):]
+    one = one[:one.index("</section>")]
+    assert '<time datetime="2027-01-20">Jan 20, 2027</time>: Acme' in one and "Takes effect Jan 20, 2027." in one
+    assert '<a href="ids/acme-1"><code>acme-1</code></a>' in one and '<a href="ids/acme-1-2025">' in one
+    assert ('<strong>What to do:</strong> Switch <a href="ids/acme-1"><code>acme-1</code></a> to acme-3 before '
+            "January 20, 2027.") in one
+    assert '<a href="records/acme-2027-01-20-model">Full record</a>' in one
+    assert '<a href="https://v.example/changelog" rel="noopener">Vendor source</a>' in one
+    # an id in a hint with no id page stays plain text
+    beta = page[page.index('id="beta-2027-01-06-model"'):]
+    assert "<strong>What to do:</strong> Move to beta-voice.</p>" in beta[:beta.index("</section>")]
+    # scoped records list their strings but get no id pages, and say where they count
+    rest = page[page.index('id="acme-2027-01-06-rest"'):]
+    rest = rest[:rest.index("</section>")]
+    assert "<code>acme-2</code>" in rest and 'href="ids/acme-2"' not in rest
+    assert "Counts only in files that mention <code>tier</code> + <code>fast</code>." in rest and "No fix recorded." in rest
+    # never link a non-http(s) source
+    last = page[page.index('id="acme-2027-01-31-last"'):]
+    assert "javascript:" not in last and "Vendor source" not in last[:last.index("</section>")]
+    assert ('content="4 tracked changes in January 2027: model retirements, breaking change and deprecation, '
+            'on Jan 6, Jan 20, Jan 31, with the ids and what to do."') in page
+    assert "—" not in page and "–" not in page and "<script" not in page
+    # linked from the index body and /upcoming; in the sitemap with the latest review or passed date as lastmod
+    for name in ("index.html", "upcoming.html"):
+        assert f'<a href="january-2027">{title}</a>' in (out / name).read_text().split("<main>")[1], name
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    urls = {e.find("s:loc", ns).text: e.find("s:lastmod", ns).text
+            for e in ET.parse(out / "sitemap.xml").getroot().findall("s:url", ns)}
+    assert urls["https://feed.example.com/january-2027"] == "2026-12-01"
+    assert "https://feed.example.com/january-2027)" in (out / "llms.txt").read_text()
+    # the CSP is unchanged
+    assert (out / "_headers").read_text().startswith(
+        "/*\n  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; "
+        "img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n")
+
+
+def test_january_page_links_hint_ids_in_the_local_preview(tmp_path):
+    site.build(wave_fixture(tmp_path), tmp_path / "site", today=date(2026, 12, 12))
+    page = (tmp_path / "site" / "january-2027.html").read_text()
+    # the page is not an id page, so every id in a hint that has a page is linked, relative to the site root
+    assert 'Switch <a href="ids/acme-1.html"><code>acme-1</code></a> to acme-3' in page
+
+
+def test_january_page_turns_past_tense_after_the_month(tmp_path):
+    site.build(wave_fixture(tmp_path), tmp_path / "site", today=date(2027, 2, 1), base_url="https://feed.example.com")
+    out = tmp_path / "site"
+    page = (out / "january-2027.html").read_text()
+    assert ("These vendor changes took effect in January 2027. Each one could break or change the behavior of "
+            "code that depended on it, from the date shown.") in page
+    assert "Takes effect" not in page and "Took effect Jan 6, 2027." in page and "Took effect Jan 31, 2027." in page
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    urls = {e.find("s:loc", ns).text: e.find("s:lastmod", ns).text
+            for e in ET.parse(out / "sitemap.xml").getroot().findall("s:url", ns)}
+    assert urls["https://feed.example.com/january-2027"] == "2027-01-31"
+
+
+def test_january_page_mid_month_mixes_tenses(tmp_path):
+    site.build(wave_fixture(tmp_path), tmp_path / "site", today=date(2027, 1, 10))
+    page = (tmp_path / "site" / "january-2027.html").read_text()
+    assert "Took effect Jan 6, 2027." in page and "Takes effect Jan 20, 2027." in page
+    assert "These vendor changes land in January 2027." in page
+
+
+def test_january_page_with_no_records(tmp_path):
+    build(tmp_path, base_url="https://feed.example.com")   # the main fixture has nothing in January 2027
+    out = tmp_path / "site"
+    page = (out / "january-2027.html").read_text()
+    assert "<title>API and model changes in January 2027 · apiwatch</title>" in page
+    assert "No tracked API, model or MCP changes are dated in January 2027." in page
+    assert '<section class="record"' not in page and "0 tracked changes dated in January 2027" in page
+    assert 'content="No tracked API, model or MCP changes are dated in January 2027."' in page
+
+
+def test_january_page_from_the_real_records(tmp_path):
+    """The published feed: every January 2027 record is on the page, soonest first."""
+    site.build(RECORDS, tmp_path / "site", today=date(2026, 12, 12))
+    page = (tmp_path / "site" / "january-2027.html").read_text()
+    from apiwatch.models import load_records
+    from apiwatch.feed import ORDER
+    want = [r for r in load_records(RECORDS) if r.published and r.effective.startswith("2027-01")]
+    assert want
+    got = re.findall(r'<section class="record" id="([^"]+)"', page)
+    assert got == [r.id for r in sorted(want, key=lambda r: (r.effective, ORDER[r.severity], r.id))]
+
+
+def test_january_page_says_breaks_only_when_every_entry_is_a_retirement(tmp_path):
+    d = tmp_path / "onlyret"
+    d.mkdir()
+    for r in [rec("acme-2027-01-05-a", summary="<b>Acme</b> retires a & b", effective="2027-01-05", kind="model",
+                  signatures=["acme-a"], fix_hint='Use "acme-c" <now>', **REVIEWED),
+              rec("acme-2027-01-09-b", vendor="Acme & Co", summary="Acme retires b", effective="2027-01-09",
+                  kind="model", **REVIEWED)]:
+        (d / f"{r['id']}.yml").write_text(yaml.safe_dump(r))
+    site.build(d, tmp_path / "site", today=date(2026, 12, 12))
+    page = (tmp_path / "site" / "january-2027.html").read_text()
+    assert "<h1>Acme and Acme &amp; Co model retirements in January 2027</h1>" in page
+    assert "Each one breaks code that still calls it, from the date shown." in page
+    # record text is escaped
+    assert "<p>&lt;b&gt;Acme&lt;/b&gt; retires a &amp; b</p>" in page and "<b>Acme</b>" not in page
+    assert "Use &quot;acme-c&quot; &lt;now&gt;" in page and ": Acme &amp; Co</h2>" in page
+    site.build(d, tmp_path / "later", today=date(2027, 2, 1))
+    later = (tmp_path / "later" / "january-2027.html").read_text()
+    assert "These vendor changes took effect in January 2027. Each one broke code that still called it" in later
