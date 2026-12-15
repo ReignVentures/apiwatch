@@ -3,14 +3,16 @@
 # 2026-11-13 independent review (docs/REVIEW.md, fresh agent) of the repair: PASS; apiwatch check ok.
 # 2026-12-01 repair (author): OpenAI changed the recommended replacement for gpt-5, o3, gpt-5-pro and o3-pro from gpt-6.1-sol to gpt-6.2-sol (pro models: gpt-6.2-sol with reasoning.mode: pro in the Responses API). Evidence re-quoted from the current Upcoming rows; detail and fix_hint updated. Date (Dec 11, 2026), ids, gpt-5-mini (gpt-6.1-terra) and gpt-5-nano (gpt-6-luna) unchanged. verified reset to false pending review.
 # 2026-12-01 independent review (docs/REVIEW.md): pass, no corrections (replacement now gpt-6.2-sol); check ok.
+# 2026-12-15 repair (author): after the Dec 11, 2026 shutdown OpenAI moved all six rows (gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro with snapshots) from Upcoming to Past deprecations (columns Shutdown date | Affected model or feature | Listed replacement | Notice date; no Status). All five evidence strings re-quoted from the Past rows (dropped '| Deprecated |'; gpt-5/mini/nano rows now end with the Jun 11, 2026 notice date; pro rows now end '(reasoning.mode: pro) in the Responses API'). Summary now past tense ('shut down ... on December 11, 2026', was 'will remove'); detail says the rows are under Past deprecations and calls them listed replacements. Date, notice date (Jun 11, 2026), replacements (gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna; pro: gpt-6.2-sol with reasoning.mode: pro in the Responses API) unchanged and none is scheduled to retire on the page; fix_hint unchanged. id, signatures, excludes unchanged. verified reset to false pending review.
+# 2026-12-15 independent review (docs/REVIEW.md, fresh reviewer agent): pass, no edits. apiwatch check ok.
 id: openai-2026-12-11-gpt-5-and-o3-model-deprecations
 vendor: OpenAI
 surface: models gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro and their snapshots (gpt-5-2025-08-07, gpt-5-mini-2025-08-07, gpt-5-nano-2025-08-07, gpt-5-pro-2025-10-06, o3-2025-04-16, o3-pro-2025-06-10)
 kind: model
 severity: breaking
 effective: '2026-12-11'
-summary: OpenAI will remove gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with their snapshots, from the API on December 11, 2026.
-detail: 'Announced June 11, 2026. OpenAI''s deprecations page lists each alias with its snapshot for a December 11, 2026 shutdown. Replacements: gpt-5 (gpt-5-2025-08-07) and o3 (o3-2025-04-16) go to gpt-6.2-sol, gpt-5-mini (gpt-5-mini-2025-08-07) to gpt-6.1-terra, gpt-5-nano (gpt-5-nano-2025-08-07) to gpt-6-luna, and gpt-5-pro (gpt-5-pro-2025-10-06) and o3-pro (o3-pro-2025-06-10) to gpt-6.2-sol with reasoning.mode: pro in the Responses API.'
+summary: OpenAI shut down gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3 and o3-pro, with their snapshots, in the API on December 11, 2026.
+detail: 'Announced June 11, 2026. OpenAI''s deprecations page lists each alias with its snapshot under Past deprecations with a December 11, 2026 shutdown date. Listed replacements: gpt-5 (gpt-5-2025-08-07) and o3 (o3-2025-04-16) go to gpt-6.2-sol, gpt-5-mini (gpt-5-mini-2025-08-07) to gpt-6.1-terra, gpt-5-nano (gpt-5-nano-2025-08-07) to gpt-6-luna, and gpt-5-pro (gpt-5-pro-2025-10-06) and o3-pro (o3-pro-2025-06-10) to gpt-6.2-sol with reasoning.mode: pro in the Responses API.'
 signatures:
 - gpt-5
 - gpt-5-2025-08-07
@@ -32,11 +34,11 @@ exclude:
 source_url: https://developers.openai.com/api/docs/deprecations
 verified: true
 verified_by: claude
-verified_on: '2026-12-01'
+verified_on: '2026-12-15'
 evidence:
-- Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol
-- Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | Deprecated | gpt-6.1-terra
-- Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | Deprecated | gpt-6-luna
-- 'Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | Deprecated | gpt-6.2-sol (reasoning.mode: pro)'
-- 'Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | Deprecated | gpt-6.2-sol (reasoning.mode: pro)'
+- Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026
+- Dec 11, 2026 | gpt-5-mini, gpt-5-mini-2025-08-07 | gpt-6.1-terra | Jun 11, 2026
+- Dec 11, 2026 | gpt-5-nano, gpt-5-nano-2025-08-07 | gpt-6-luna | Jun 11, 2026
+- 'Dec 11, 2026 | gpt-5-pro, gpt-5-pro-2025-10-06 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API'
+- 'Dec 11, 2026 | o3-pro, o3-pro-2025-06-10 | gpt-6.2-sol (reasoning.mode: pro) in the Responses API'
 fix_hint: 'Replace each model id with its listed replacement: gpt-5 and o3 with gpt-6.2-sol, gpt-5-mini with gpt-6.1-terra, gpt-5-nano with gpt-6-luna. For gpt-5-pro and o3-pro, use gpt-6.2-sol with reasoning.mode set to pro in the Responses API. Re-run your evals before switching.'

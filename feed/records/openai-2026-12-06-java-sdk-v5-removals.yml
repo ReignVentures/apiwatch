@@ -12,6 +12,8 @@
 # (response.id() -> idOrThrow()), Live delegation Tool/ToolChoice Visitor -> Handler, OpenAIException.headers() Optional, typed deletion results,
 # compacted history item types, Kotlin 2.3 requirement, Swagger annotation dependency.
 # beta().assistants() / beta().threads() miss a chain split across lines before .assistants()/.threads(); accepted to keep generic .threads() out.
+# 2026-12-15 repair (author): fix_hint said fine-tuning graders "stay on client.fineTuning().alpha().graders()". The v5 migration guide (Evals section) does say "Continue using client.fineTuning().alpha().graders()", but OpenAI's deprecations page ("Update to OpenAI's self-serve fine-tuning") lists /alpha/graders/run and /alpha/graders/validate among the /v1/fine_tuning endpoints that shut down on December 15, 2026 ("You can no longer run or validate standalone fine-tuning graders."; see openai-2027-01-06-fine-tuning-job-creation-ends). fix_hint now says the binding remains in the SDK but its endpoints shut down that day, so evals work goes to Promptfoo, not graders. No evidence item added for the deprecations page (record already has five). Nothing else changed. verified reset to false pending review.
+# 2026-12-15 independent review (docs/REVIEW.md, fresh reviewer agent): fix, applied (evidence for the Dec 15 graders shutdown replaces the image-constants item, which the changelog evidence already covers). apiwatch check ok.
 id: openai-2026-12-06-java-sdk-v5-removals
 vendor: OpenAI
 surface: OpenAI Java SDK 5.0.0 (com.openai:openai-java 5.x), removed Assistants, Threads, Videos and Evals services, retired model constants, _additionalProperties() and renamed Realtime session factories
@@ -54,12 +56,12 @@ files:
 source_url: https://github.com/openai/openai-java/blob/v5.0.0/CHANGELOG.md
 verified: true
 verified_by: claude
-verified_on: '2026-12-08'
+verified_on: '2026-12-15'
 evidence:
 - '2026-12-06'
 - Remove retired Assistants, Threads, Videos and Evals bindings
 - three chat-model constants and six image-model constants
 - Replace the removed _additionalProperties() with _allProperties().
-- url: https://github.com/openai/openai-java/blob/v5.0.0/docs/v5-migration/README.md
-  text: GPT_IMAGE_1, GPT_IMAGE_1_MINI, GPT_IMAGE_1_5
-fix_hint: 'Before moving to openai-java 5.x: replace client.beta().assistants() and client.beta().threads() with Responses and Conversations; remove videos() calls, com.openai.models.videos imports and /v1/videos batch requests (Sora video generation has no one-to-one replacement); move evals() work to Promptfoo (fine-tuning graders stay on client.fineTuning().alpha().graders()); drop the removed chat-model constants for a supported model and pass a supported image model id with ImageModel.of(configuredModelId); replace _additionalProperties() on response models with _allProperties() (request-param bodies and list-param Metadata still expose _additionalProperties() in 5.0.0); rename ofRealtimeSessionCreateRequest to ofRealtime and ofRealtimeTranscriptionSessionCreateRequest to ofTranscription; use idOrThrow()-style getters where a value is required; build with Kotlin 2.3+ if you use Kotlin and align all SDK artifacts with openai-java-bom.'
+- url: https://developers.openai.com/api/docs/deprecations
+  text: You can no longer run or validate standalone fine-tuning graders.
+fix_hint: 'Before moving to openai-java 5.x: replace client.beta().assistants() and client.beta().threads() with Responses and Conversations; remove videos() calls, com.openai.models.videos imports and /v1/videos batch requests (Sora video generation has no one-to-one replacement); move evals() work to Promptfoo, not to fine-tuning graders (the v5 migration guide keeps client.fineTuning().alpha().graders() in the SDK, but OpenAI''s deprecations page shuts down /v1/fine_tuning/alpha/graders/run and /alpha/graders/validate with the self-serve fine-tuning API on December 15, 2026, so calls through that binding stop working then); drop the removed chat-model constants for a supported model and pass a supported image model id with ImageModel.of(configuredModelId); replace _additionalProperties() on response models with _allProperties() (request-param bodies and list-param Metadata still expose _additionalProperties() in 5.0.0); rename ofRealtimeSessionCreateRequest to ofRealtime and ofRealtimeTranscriptionSessionCreateRequest to ofTranscription; use idOrThrow()-style getters where a value is required; build with Kotlin 2.3+ if you use Kotlin and align all SDK artifacts with openai-java-bom.'

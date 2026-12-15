@@ -6,6 +6,8 @@
 # 2026-12-01 repair (author): the gpt-5 row now names gpt-6.2-sol (was gpt-6.1-sol) as its replacement. Evidence row re-quoted and fix_hint switched to gpt-6.2-sol, which the page does not schedule to retire. The Mar 26, 2026 rows, aliases, listed replacements and the gpt-4.1-2025-04-14 row (Jan 14, 2027, gpt-6-luna) are unchanged. verified reset to false pending review.
 # 2026-12-01 independent review (docs/REVIEW.md): pass, no corrections (replacement now gpt-6.2-sol); check ok.
 # 2026-12-13 repair (author agent): OpenAI rewrote the Upcoming deprecations table into id-only rows, and the Jan 14, 2027 row now lists bare gpt-4.1 too. Evidence 'GPT-4.1 (gpt-4.1-2025-04-14) | Deprecated | gpt-6-luna' re-quoted from the new row; fix_hint now says gpt-4.1 itself (the listed replacement) shuts down Jan 14, 2027, and words gpt-5's Dec 11, 2026 date without a future tense (it is past; the page still lists it under Upcoming). The Mar 26, 2026 rows, aliases and gpt-5 row are unchanged. verified reset to false pending review.
+# 2026-12-15 repair (author): after the Dec 11, 2026 shutdown OpenAI moved the gpt-5 / gpt-5-2025-08-07 row to Past deprecations (no Status column). Evidence 'Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol' re-quoted as 'Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026'; fix_hint now says gpt-5 shut down on December 11, 2026 (listed replacement gpt-6.2-sol, not scheduled to retire on the page). The Mar 26, 2026 rows, aliases, listed replacements (gpt-5, or gpt-4.1 for latency-sensitive tasks) and the Upcoming gpt-4.1 row (Jan 14, 2027, gpt-6-luna) are unchanged; id and signatures unchanged. verified reset to false pending review.
+# 2026-12-15 independent review (docs/REVIEW.md, fresh reviewer agent): fix, applied (fix_hint now says retired or retiring). apiwatch check ok.
 id: openai-2026-03-26-legacy-gpt-model-snapshots-march-2026-shutdown
 vendor: OpenAI
 surface: models gpt-4-0314, gpt-4-0125-preview
@@ -22,11 +24,11 @@ signatures:
 source_url: https://developers.openai.com/api/docs/deprecations
 verified: true
 verified_by: claude
-verified_on: '2026-12-13'
+verified_on: '2026-12-15'
 evidence:
 - Mar 26, 2026 | gpt-4-0314
 - Mar 26, 2026 | gpt-4-0125-preview
 - including gpt-4-turbo-preview and gpt-4-turbo-preview-completions, which point to this snapshot
-- Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | Deprecated | gpt-6.2-sol
+- Dec 11, 2026 | gpt-5, gpt-5-2025-08-07 | gpt-6.2-sol | Jun 11, 2026
 - Jan 14, 2027 | gpt-4.1, gpt-4.1-2025-04-14 | Deprecated | gpt-6-luna
-fix_hint: 'Switch to gpt-6.2-sol. The page''s listed replacements here are themselves retiring: gpt-5 has a December 11, 2026 shutdown date (replacement gpt-6.2-sol), and gpt-4.1, suggested for latency-sensitive work without reasoning, shuts down with its snapshot gpt-4.1-2025-04-14 on January 14, 2027 (replacement gpt-6-luna).'
+fix_hint: 'Switch to gpt-6.2-sol. The page''s listed replacements here are themselves retired or retiring: gpt-5 shut down on December 11, 2026 (listed replacement gpt-6.2-sol), and gpt-4.1, suggested for latency-sensitive work without reasoning, shuts down with its snapshot gpt-4.1-2025-04-14 on January 14, 2027 (replacement gpt-6-luna).'

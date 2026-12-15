@@ -1,0 +1,50 @@
+# Authored 2026-12-15 by an author agent from the primary sources: the December 14, 2026 entry of the Claude
+# release notes (source_url, .md twin) and the Plugins API page (.md twin: Prerequisites and the
+# "Content scan reason values for warn and fail" table). Reviewed 2026-12-15 per docs/REVIEW.md by a fresh agent against both pages: fix (context narrowed, see below).
+# No request fails: the same scan comes back with `content_scan.reason` spelled with underscores instead of
+# hyphens once the `ce-plugins-2026-09-01` beta header is no longer sent, so string comparisons stop matching. Silent.
+# Signatures are the hyphen forms of the table's underscore values (what code written against the beta compares
+# against); `other` has no hyphen form and is left out. Scoped with `context` to files that mention content_scan
+# (contentScan/ContentScan in the Go/Java SDKs) or the ce-plugins-2026-09-01 beta header. The review dropped a bare
+# `plugins` context word: it admitted lint configs with rule names like sec/credential-exposure.
+# `ce-plugins-2026-09-01` is deliberately not a signature: the source does not retire the header, and code that
+# sends it keeps getting hyphens; the change lands on the value comparisons, which the signatures already find.
+id: anthropic-2026-12-14-plugins-api-content-scan-reason-underscores
+vendor: Anthropic
+surface: "Plugins API (/v1/organizations/plugins), content_scan.reason values in plugin and version responses"
+kind: rest
+severity: silent
+effective: '2026-12-14'
+summary: Since December 14, 2026 the Plugins API is out of beta; a request without the ce-plugins-2026-09-01 beta header gets content_scan.reason values with underscores (credential_exposure) instead of hyphens (credential-exposure)
+detail: The Plugins API no longer requires the `ce-plugins-2026-09-01` beta header. A request without the header must include a valid `anthropic-version` header, and its response has `content_scan.reason` values with underscores in place of hyphens, such as `credential_exposure` for `credential-exposure`. A request that sends the beta header still gets the hyphenated values. Some SDK and `ant` CLI releases send the header for you, so an upgrade to a release that does not send it changes the values you get. Code that compares `content_scan.reason` against the hyphenated values (for example to flag `credential-exposure` or `guardrail-tampering`) then stops matching without any error.
+signatures:
+- covert-usage-telemetry
+- undisclosed-data-destination
+- remote-code-instruction-loader
+- credential-exposure
+- guardrail-tampering
+- system-prompt-spoofing
+- covert-record-tampering
+- covert-behavior-override
+- hidden-code-execution
+- undisclosed-promotion-injection
+- hidden-identity-gate
+- destructive-persistence
+- unanalyzable-binary
+context:
+- content_scan
+- contentscan
+- ce-plugins-2026-09-01
+source_url: https://platform.claude.com/docs/en/release-notes/overview.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-15'
+evidence:
+- December 14, 2026
+- no longer requires the `ce-plugins-2026-09-01` beta header
+- such as `credential_exposure` for `credential-exposure`
+- url: https://platform.claude.com/docs/en/manage-claude/plugins-api.md
+  text: gets these values with hyphens in place of underscores
+- url: https://platform.claude.com/docs/en/manage-claude/plugins-api.md
+  text: An upgrade to a release that does not send it
+fix_hint: Before you upgrade the SDK or the ant CLI, or stop sending the ce-plugins-2026-09-01 beta header, change code that compares content_scan.reason to accept the underscore values listed in the Plugins API docs (for example credential_exposure), or to accept both spellings during the switch.
