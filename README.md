@@ -11,18 +11,18 @@ Vendors retire models, rename MCP tools, and change API behavior on a schedule y
 
 ## What it caught
 
-The feed holds 164 reviewed changes, each checked against the vendor's own page.
+The feed holds 166 reviewed changes, each checked against the vendor's own page.
 
-* **By vendor:** Google 38, OpenAI 37, Stripe 31, Anthropic 20, Notion MCP 10, Notion 9, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
-* **By severity:** breaking 121, silent 31, deprecation 12
+* **By vendor:** Google 39, OpenAI 37, Stripe 31, Anthropic 21, Notion MCP 10, Notion 9, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
+* **By severity:** breaking 122, silent 32, deprecation 12
 
 Next dates ([everything in the next 180 days](https://apiwatch.reignventures.co/upcoming)):
 
-* **Dec 15, 2026**, Google, breaking: [Google shuts down lyria-realtime-exp and the Live Music API (BidiGenerateMusic) on December 15, 2026, with no automatic reroute; Live Music sessions will fail and GenAI SDK live.music.connect calls stop working.](https://apiwatch.reignventures.co/records/google-2026-12-15-lyria-realtime-exp-shutdown)
-* **Dec 15, 2026**, OpenAI, breaking: [On December 15, 2026 (moved up from January 6, 2027), OpenAI shuts down the self-serve fine-tuning API and dashboard, so the /v1/fine\_tuning jobs, checkpoint permissions, grader and model limits endpoints stop working; existing fine-tuned models keep serving inference until their base model shuts down](https://apiwatch.reignventures.co/records/openai-2027-01-06-fine-tuning-job-creation-ends)
-* **Dec 15, 2026**, Google, silent: [From December 15, 2026, Gemini API requests for the deprecated gemini-4-argon automatically route to gemini-4-carbon at Gemini 4 Carbon rates; Carbon can spend more thinking tokens, raising output spend and latency.](https://apiwatch.reignventures.co/records/google-2026-12-15-gemini-4-argon-routed)
 * **Jan 6, 2027**, OpenAI, breaking: [OpenAI will remove the text-to-speech models tts-1, tts-1-hd and gpt-4o-mini-tts (with both its snapshots) from the API on January 6, 2027; the replacement is gpt-realtime-2.1-mini.](https://apiwatch.reignventures.co/records/openai-2027-01-06-tts-1)
 * **Jan 11, 2027**, OpenAI, breaking: [OpenAI ends Fast mode (service\_tier fast or priority) for GPT-5.2, GPT-5.4 and GPT-5.4 mini with EU data residency on January 11, 2027; the same models stay available in the EU with Standard processing](https://apiwatch.reignventures.co/records/openai-2027-01-11-gpt-5-2-gpt-5-4-eu-residency-fast-mode)
+* **Jan 12, 2027**, Google, silent: [From January 12, 2027, cache writes on Gemini 4 models (gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen) cost 1.25x the service tier's base input rate; caching stays on by default, so unique-prompt workloads pay more unless they opt out with cache\_control.](https://apiwatch.reignventures.co/records/google-2027-01-12-gemini-4-cache-write-pricing)
+* **Jan 14, 2027**, OpenAI, breaking: [OpenAI will remove gpt-4o, gpt-4o-mini, gpt-4.1 and gpt-4.1-mini, with their dated snapshots, from the API on January 14, 2027; the replacement is gpt-6-luna.](https://apiwatch.reignventures.co/records/openai-2027-01-14-gpt-4o-gpt-4-1-snapshots)
+* **Jan 20, 2027**, OpenAI, breaking: [OpenAI will remove the legacy audio and realtime model families (gpt-realtime, gpt-audio, gpt-4o-audio, gpt-4o-realtime and their mini variants) and gpt-4o-mini-transcribe-2025-03-20 from the API on January 20, 2027.](https://apiwatch.reignventures.co/records/openai-2027-01-20-legacy-audio-realtime-and-transcription-models)
 
 ## GitHub Action
 

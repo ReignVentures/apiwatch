@@ -1,0 +1,52 @@
+# Independent review 2026-12-16 by a fresh reviewer agent: pass, no edits (argon and the Live models left out as
+# explained below; opt-out forms confirmed on both caching page variants).
+# Authored 2026-12-16 by an author agent from primary sources only (Markdown twins, fetched 2026-12-16;
+# ai.google.dev redirects to aistudio.google.com/docs): the Gemini API changelog (December 11, 2026 entry "Upcoming
+# Gemini 4 prompt caching updates and pricing changes (effective January 12, 2027)"), the context caching page
+# (section "Upcoming Gemini 4 caching and pricing changes": What changes, What stays the same, Billing impact, Opt out
+# of cache writes; the generateContent variant is caching.md.txt?generate-content=true), the pricing page callout,
+# and the models page ("All Gemini 4 models" table). Reviewed, see the first line.
+# Severity: silent. Nothing errors; from January 12, 2027 tokens written to the implicit cache on Gemini 4 models are
+# billed at 1.25x the service tier's base input rate (no surcharge today), caching stays on by default, so requests
+# that never change cost more on single-turn or unique-prompt workloads. Cached reads stay at 0.05x (95% off).
+# kind: rest, not model: this is a pricing change on a feature of live models, not a retirement (docs/GAPS.md,
+# 2026-11-22: `kind: model` gets "stops working" wording and counts toward retired()).
+# Signatures: gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen, the Gemini 4 rows in the caching page's implicit
+# caching table, all listed on the models page under "All Gemini 4 models".
+# Left out, for the reviewer to confirm:
+# - gemini-4-argon: also in the caching table, but from December 15, 2026 (before this change) every request to it
+#   routes to gemini-4-carbon at Carbon rates (google-2026-12-15-gemini-4-argon-routed). That record signs
+#   gemini-4-argon and tests/test_records.py fails when two records claim the same id. Argon callers are told to move
+#   to gemini-4-carbon, which this record covers.
+# - gemini-4-live, gemini-4-live-translate: in the models page's "All Gemini 4 models" table (Live API / WebSocket
+#   only), and the changelog says "all Gemini 4 models", but neither appears in the caching page's table and their
+#   pricing sections have no context caching row, so no source shows that they write to a cache at all.
+# Exclude: none. No suffixed variants of the three ids (gemini-4-neon-*, etc.) appear on the changelog, caching,
+# models, pricing or deprecations pages, and no other record in feed/records signs a gemini-4 id other than argon.
+# Batch API is excluded by Google "for now"; the record says so and does not promise when that changes.
+id: google-2027-01-12-gemini-4-cache-write-pricing
+vendor: Google
+surface: Gemini API implicit prompt caching on Gemini 4 models (cache-write pricing)
+kind: rest
+severity: silent
+effective: '2027-01-12'
+summary: From January 12, 2027, cache writes on Gemini 4 models (gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen) cost 1.25x the service tier's base input rate; caching stays on by default, so unique-prompt workloads pay more unless they opt out with cache_control.
+detail: Google's December 11, 2026 changelog says that starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate, and that in exchange prompt caching gets a default minimum 5-minute TTL for the 95% read discount (0.05x). The caching page says cache writes have no surcharge today; from January 12, 2027 caching stays enabled by default and, without any request changes, eligible context is written to the cache with a 5-minute TTL at the 1.25x write rate. Cached reads stay at a 95% discount. Google says workloads that reuse prefixes across turns (chats, coding assistants, agent loops) continue to get the discount on cached reads, while single-turn or unique-prompt workloads that rarely repeat context will pay 1.25x on cacheable input tokens unless they turn off cache writes. Opting out on a request bills the base input rate (1.0x) and still allows cached-read lookups for prefixes already in the cache. Batch jobs are not part of the change and keep free implicit caching with no cache-write charges for now; Gemini 3 and earlier models do not change.
+signatures:
+- gemini-4-neon
+- gemini-4-carbon
+- gemini-4-hydrogen
+source_url: https://ai.google.dev/gemini-api/docs/changelog
+verified: true
+verified_by: claude
+verified_on: '2026-12-16'
+evidence:
+- Starting January 12, 2027, cache writes on all Gemini 4 models
+- cost 1.25x your service tier's base input rate
+- url: https://ai.google.dev/gemini-api/docs/caching.md.txt
+  text: You can add `cache_control` to your requests ahead of time
+- url: https://ai.google.dev/gemini-api/docs/caching.md.txt
+  text: Batch jobs are not part of this change
+- url: https://ai.google.dev/gemini-api/docs/caching.md.txt
+  text: Caching behavior and pricing do not change for Gemini 3
+fix_hint: 'Before January 12, 2027, find Gemini 4 calls whose prompts rarely repeat (single-turn, unique documents) and add Google''s opt-out, which Google says you can add ahead of time and takes effect on January 12, 2027. Interactions API: cache_control={"mode": "off"} in Python, cache_control: { mode: "off" } in JavaScript, "cache_control": { "mode": "off" } in REST; it is input-only and not inherited across previous_interaction_id turns, so pass it on every turn. generateContent: config=types.GenerateContentConfig(cache_control=types.RequestCacheControl(mode=types.RequestCacheControlMode.OFF)) in Python, config: { cacheControl: { mode: RequestCacheControlMode.OFF } } in JavaScript, "cacheControl": { "mode": "OFF" } in REST. Opted-out requests pay the base input rate (1.0x) and can still read prefixes already cached. Leave caching on where prefixes repeat across turns (chats, agent loops), where reads stay at 0.05x, and check cached vs. input token usage to decide. Batch API jobs are not affected for now.'

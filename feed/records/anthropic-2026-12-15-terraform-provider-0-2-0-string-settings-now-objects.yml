@@ -1,0 +1,60 @@
+# Independent review 2026-12-16 by a fresh reviewer agent: fix, applied: added exclude for the JSON-key forms
+# ("high":, "low":, "always_ask":, "always_allow":) so an upgraded .tf.json is not flagged. Note: the scanner reads
+# .tf.json but not .tf today (docs/GAPS.md), so HCL configurations get no hits until it does.
+# Authored 2026-12-16 by an author agent from lead #99, using only the primary sources: the December 15, 2026 entry of the
+# Claude release notes (source_url, .md twin) and the provider's CHANGELOG.md, section 0.2.0 (2026-12-15), BREAKING CHANGES,
+# read from raw.githubusercontent.com (github.com returns 403 through the cloud proxy; the {url, text} items use the raw URL).
+# The change lands when a configuration moves from provider 0.1.0 to 0.2.0 (pre-1.0, released 2026-12-15). Severity breaking:
+# a setting still written as a string stops `validate` and `plan` with "object required, but have string". The worse half is
+# silent: a comparison with a string still plans, is always false (==) or always true (!=), and can destroy or create resources.
+# Signatures are the quoted 0.1.0 string values the changelog names for these settings: "always_ask"/"always_allow"
+# (permission_policy) and "high"/"low" (model.effort). They hit both the assignments and the comparisons, and the 0.2.0 forms
+# ({ always_ask = {} }, model.effort.high != null) carry no quotes, so an upgraded HCL file is clean; in .tf.json the old value becomes a key ("high": {}), which exclude filters. `effort = "` / `permission_policy = "`
+# were not used: terraform fmt aligns `=` in a block, so the spacing varies. "auto" is left out: the changelog names it only for
+# custom-tool policies, which are new in 0.2.0. Other effort levels and the values of guest_policy, reply_mode, compliance `state`
+# and the read-only/data-source attributes aren't named in the source, so they're in detail only.
+# Scope: files *.tf / *.tf.json that mention anthropic_beta_agent or anthropic_beta_bedrock_agent ("high"/"low" are generic).
+# Not signed (detail/fix_hint only): the organization webhook `url` now sensitive (a reference name varies by config), and the
+# default permission policy that 0.2.0 plans for a toolset that writes none (nothing in the file to match: the line is absent).
+# SCANNER GAP found while authoring: apiwatch/attribute.py CODE_SUFFIXES has no ".tf" (or .tfvars/.hcl), so `apiwatch scan` never reads
+# .tf files and this record gets no hit in HCL today (a temp-repo scan returned 0 hits). The same signatures, run on copies of those files
+# with a supported suffix, hit effort = "high", permission_policy = "always_ask" and the == "high" count, and nothing in the 0.2.0-style
+# file or an unrelated aws .tf. *.tf.json (scanned as .json) does hit. Reported to the caller, not fixed here (no ".tf" comment lexer either).
+id: anthropic-2026-12-15-terraform-provider-0-2-0-string-settings-now-objects
+vendor: Anthropic
+surface: Terraform provider anthropics/anthropic 0.2.0, settings that were strings (model.effort, permission_policy and others) now objects
+kind: sdk
+severity: breaking
+effective: '2026-12-15'
+summary: Terraform provider anthropics/anthropic 0.2.0 (December 15, 2026) writes settings that were strings as objects, so effort = "high" fails plan with "object required, but have string" and string comparisons silently become always false or always true
+detail: 'In 0.2.0 of the Anthropic Terraform provider, settings that were strings are objects whose single key is the old value in lower case: `effort = "high"` becomes `effort = { high = {} }` and `permission_policy = "always_ask"` becomes `permission_policy = { always_ask = {} }`. Until the configuration is edited, `validate` and `plan` stop with "object required, but have string". A comparison with a string gives no error: `model.effort == "high"` is always false and `model.effort != "low"` always true, so `count = model.effort == "high" ? 1 : 0` plans to destroy the resource it is on, and an output that passes such a value on changes type for configurations that read it through `terraform_remote_state`. Settings that change: on `anthropic_beta_agent` and `anthropic_beta_bedrock_agent`, `model.effort`, every `permission_policy` and `user_input` under `web_fetch.url_sources` (and `inline_agents` under `multiagent` on `anthropic_beta_agent`); `settings.guest_policy` and `settings.reply_mode` on the Claude Tag Slack channel and workspace resources; `state` on `anthropic_compliance_settings`; read-only attributes such as `paused_reason.error.error` on `anthropic_beta_deployment`, and the same attributes plus others (RBAC role `source`, rate-limit `limits.source`, telemetry destination `workspaces`, vault credential `auth.mcp_oauth.refresh.token_endpoint_auth`) on data sources. State upgrades by itself, but there is no way back to 0.1.0 after the first apply. Signatures cover only the quoted permission_policy and effort values the changelog names. Two other breaking changes in 0.2.0 are not matched by signatures: the `url` of `anthropic_beta_organization_webhook` (and its data sources) is now sensitive, so a root module output that passes it on fails with "Output refers to sensitive values" until it sets `sensitive = true`; and on `anthropic_beta_agent` a `permission_policy` left out of a toolset now means the default (`always_allow` for `agent_toolset_20260401`, `always_ask` for `mcp_toolset`), so an agent whose policy differs from the default where the configuration writes none plans one update, which for `agent_toolset_20260401` loosens the policy to `always_allow`.'
+signatures:
+- '"always_ask"'
+- '"always_allow"'
+- '"high"'
+- '"low"'
+exclude:
+- '"always_ask":'
+- '"always_allow":'
+- '"high":'
+- '"low":'
+context:
+- anthropic_beta_agent
+- anthropic_beta_bedrock_agent
+files:
+- '*.tf'
+- '*.tf.json'
+source_url: https://platform.claude.com/docs/en/release-notes/overview.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-16'
+evidence:
+- December 15, 2026
+- 'some arguments and attributes are now objects'
+- url: https://raw.githubusercontent.com/anthropics/terraform-provider-anthropic/main/CHANGELOG.md
+  text: (2026-12-15)
+- url: https://raw.githubusercontent.com/anthropics/terraform-provider-anthropic/main/CHANGELOG.md
+  text: '`effort = "high"` is now `effort = { high = {} }`'
+- url: https://raw.githubusercontent.com/anthropics/terraform-provider-anthropic/main/CHANGELOG.md
+  text: '"object required, but have string"'
+fix_hint: 'Before moving to provider 0.2.0, keep a copy of the state file (there is no way back to 0.1.0 after the first apply), then: rewrite each string setting as an object named after the old value in lower case (effort = { high = {} }, permission_policy = { always_ask = {} }); rewrite expressions and outputs that read one (model.effort == "high" becomes model.effort.high != null) and update configurations that read such an output through terraform_remote_state; set sensitive = true on any root module output that passes on an anthropic_beta_organization_webhook url; on anthropic_beta_agent, write every permission_policy you rely on in the configuration (or list its default_config or configs in ignore_changes) so the new default does not loosen it to always_allow; read the first plan before you apply it, and leave -refresh=false off the first apply.'
