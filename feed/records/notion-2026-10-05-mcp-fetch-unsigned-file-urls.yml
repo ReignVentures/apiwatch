@@ -1,3 +1,8 @@
+# Independent review 2026-12-17 by a fresh reviewer agent (docs/REVIEW.md): pass.
+# Repair 2026-12-17: notion-get-file-download-urls now returns Notion links that don't expire and no expiry_time (changelog,
+# December 15, 2026), and reading file contents moved to the new notion-get-file-content (tools-files-reference.md). Detail
+# and fix_hint no longer say the URLs expire or carry expiry_time; fix_hint points to notion-get-file-content for reading
+# files and to download-urls links for people. Other fields unchanged; re-review needed.
 # Repair 2026-12-10: tools-search-reference.md now says include_file_urls "is accepted but has no effect" and that
 # Files & media properties are cited by references too (the October 5 changelog entry still says otherwise; the
 # reference page is the newer statement). Detail and fix_hint now point only to notion-get-file-download-urls.
@@ -20,16 +25,16 @@ kind: mcp
 severity: silent
 effective: "2026-10-05"
 summary: notion-fetch page markdown now cites uploaded files by notion-file-block:// references instead of signed URLs; include_file_urls no longer has an effect
-detail: Page markdown from notion-fetch in Notion MCP now cites files uploaded to Notion by stable notion-file-block:// references and doesn't sign them. The October 5 changelog said this for files in page blocks and offered include_file_urls true as a way back to signed URLs; Notion's current Search and read reference says files in page blocks and in Files & media properties are cited this way and that include_file_urls is accepted but has no effect. To get download URLs, call notion-get-file-download-urls, which takes up to 25 references and returns files with reference, url, and expiry_time, plus unresolved references with a reason; those URLs expire after a few minutes. Code that read download links straight out of fetched page markdown now gets references, with no error.
+detail: Page markdown from notion-fetch in Notion MCP now cites files uploaded to Notion by stable notion-file-block:// references and doesn't sign them. The October 5 changelog said this for files in page blocks and offered include_file_urls true as a way back to signed URLs; Notion's current Search and read reference says files in page blocks and in Files & media properties are cited this way and that include_file_urls is accepted but has no effect. Notion's current references say to read a file by calling notion-get-file-content with a reference (OAuth connections only; files up to 5 MiB), and to get links to share with the user by calling notion-get-file-download-urls, which takes up to 25 references and, since December 15, 2026, returns Notion links that don't expire and open a private file only for a signed-in Notion user with access. Code that read download links straight out of fetched page markdown now gets references, with no error.
 signatures: ["notion-fetch"]
 context: ["notion"]
 source_url: "https://developers.notion.com/page/changelog"
 verified: true
 verified_by: claude
-verified_on: "2026-12-10"
+verified_on: "2026-12-17"
 evidence:
   - "notion-fetch no longer signs file URLs by default"
   - "stable notion-file-block:// references, without signed URLs"
   - "October 5, 2026"
   - {url: "https://developers.notion.com/guides/mcp/tools-search-reference.md", text: "include_file_urls is accepted but has no effect."}
-fix_hint: Where you need file downloads from fetched page markdown, call notion-get-file-download-urls with up to 25 notion-file-block:// references copied exactly from the markdown; don't rely on include_file_urls. The URLs expire after a few minutes, so request fresh ones when needed. When you edit or copy page markdown, keep the notion-file-block:// references, not the signed URLs.
+fix_hint: Where you need a file's contents from fetched page markdown, call notion-get-file-content with the notion-file-block:// reference copied exactly from the markdown (files up to 5 MiB; not available in workspace-owned connections); don't rely on include_file_urls. Where a person needs to open the file, call notion-get-file-download-urls with up to 25 references and share the links with the user, not with other services. When you edit or copy page markdown, keep the notion-file-block:// references, not the links.

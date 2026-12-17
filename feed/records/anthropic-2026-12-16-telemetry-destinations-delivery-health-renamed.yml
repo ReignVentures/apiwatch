@@ -1,0 +1,60 @@
+# Independent review 2026-12-17 by a fresh reviewer agent (docs/REVIEW.md): fix (detail wording: dropped "no error"), applied.
+# Authored 2026-12-17 by an author agent from the primary sources only: the December 16, 2026 entry of the Claude
+# release notes (source_url, .md twin) and the "Migrate from the beta" section of the OpenTelemetry API page
+# (.md twin), both fetched with curl. Not yet reviewed per docs/REVIEW.md.
+# No request fails: a telemetry destinations response without the telemetry-destinations-2026-08-11 beta header
+# has delivery_health.last_error, last_success_at and last_error_at moved under delivery_health.traces, so reads of
+# the old paths get nothing (None/undefined/zero value). Silent. Effective on the announcement date: the change
+# shipped then, and it lands on a caller when it drops the header or upgrades the SDK/CLI.
+# Signatures are the three old field paths in the code forms that read them: dotted snake_case (Python, TS/JS, Ruby,
+# jq), PascalCase (Go and C#, following the page's stated casing for traces.max_content_bytes), and Python/JS dict
+# subscripts with either quote. None of them matches the new paths (delivery_health.traces.last_error has no
+# "delivery_health.last_error" in it). Java/PHP accessor forms are left out: the page does not show them.
+# A bare `last_error` / `last_success_at` was rejected: it would also hit correct new code reading
+# delivery_health["traces"]["last_error"].
+# context scopes hits to files naming the telemetry destinations API (snake/camel/Pascal resource name, the CLI's
+# organization:telemetry-destinations and the beta header). delivery_health is deliberately not a context word:
+# every signature contains it, so it would make the scope a no-op. A helper that only receives a destination
+# object and never names the API is missed; accepted to keep other products' "delivery_health" out.
+# The delete response's `id` -> `telemetry_destination_id` has no safe signature (`id` is everywhere); it is
+# covered in detail and fix_hint only. The beta header is not a signature: the source keeps it working, and
+# code that sends it keeps the old names.
+id: anthropic-2026-12-16-telemetry-destinations-delivery-health-renamed
+vendor: Anthropic
+surface: "Telemetry destinations API (OpenTelemetry export), delivery_health fields and the delete response"
+kind: rest
+severity: silent
+effective: '2026-12-16'
+summary: Since December 16, 2026 the telemetry destinations API is out of beta; a request without the telemetry-destinations-2026-08-11 beta header gets delivery_health.last_error, last_success_at and last_error_at under delivery_health.traces, and a delete response's id as telemetry_destination_id
+detail: OpenTelemetry export is out of beta, and the telemetry destinations API no longer requires the `telemetry-destinations-2026-08-11` beta header. Requests that still send the header, including those from SDK and CLI versions released during the beta, keep the beta's field names. Without the header, `delivery_health.last_error`, `delivery_health.last_success_at` and `delivery_health.last_error_at` become `delivery_health.traces.last_error`, `delivery_health.traces.last_success_at` and `delivery_health.traces.last_error_at`, and the `id` in the response to a delete request becomes `telemetry_destination_id`. In upgraded SDK and CLI versions the methods under `beta` remain but send no header, so they also return only the new names. Code that reads the old paths, for example to alert on a failing destination, no longer finds them in the response. The delete response's `id` is not matched by signatures.
+signatures:
+- delivery_health.last_error
+- delivery_health.last_success_at
+- delivery_health.last_error_at
+- DeliveryHealth.LastError
+- DeliveryHealth.LastSuccessAt
+- DeliveryHealth.LastErrorAt
+- '["delivery_health"]["last_error"]'
+- '["delivery_health"]["last_success_at"]'
+- '["delivery_health"]["last_error_at"]'
+- "['delivery_health']['last_error']"
+- "['delivery_health']['last_success_at']"
+- "['delivery_health']['last_error_at']"
+context:
+- telemetry_destination
+- telemetrydestination
+- telemetry-destinations
+source_url: https://platform.claude.com/docs/en/release-notes/overview.md
+verified: true
+verified_by: claude
+verified_on: "2026-12-17"
+evidence:
+- December 16, 2026
+- no longer requires the `telemetry-destinations-2026-08-11` beta header
+- url: https://platform.claude.com/docs/en/manage-claude/opentelemetry/api.md
+  text: the methods under `beta` remain but send no header
+- url: https://platform.claude.com/docs/en/manage-claude/opentelemetry/api.md
+  text: "`delivery_health.traces.last_error`"
+- url: https://platform.claude.com/docs/en/manage-claude/opentelemetry/api.md
+  text: "`id` in the response to a delete request"
+fix_hint: Before you remove the telemetry-destinations-2026-08-11 beta header or upgrade the SDK or the ant CLI, read delivery_health.traces.last_error, delivery_health.traces.last_success_at and delivery_health.traces.last_error_at instead of the delivery_health fields, and read telemetry_destination_id instead of id from a delete response; or read both during the switch.

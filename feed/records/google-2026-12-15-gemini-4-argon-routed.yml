@@ -1,3 +1,16 @@
+# Independent review 2026-12-17 by a fresh reviewer agent (docs/REVIEW.md): pass.
+# Repair 2026-12-17: tonight's check no longer found "Effective December 15, 2026, API requests will automatically
+# route to gemini-4-carbon" on the deprecations page. Re-fetched the Markdown twins on 2026-12-17 (changelog,
+# deprecations, gemini-4-argon model page; ai.google.dev redirects to aistudio.google.com/docs). Google's December 15,
+# 2026 changelog entry, the deprecations callout and table row, and the model page now all say requests to
+# gemini-4-argon "from existing projects automatically route to gemini-4-carbon" at Gemini 4 Carbon rates and "New
+# projects cannot call gemini-4-argon". Changed: summary, detail and fix_hint now carry the existing-project scope
+# and the new-project restriction; evidence re-quoted from the current pages (the December 1 entry is still on the
+# changelog, so "so existing integrations keep working" still holds). No page says what error a new project gets,
+# so the record does not name one. Severity kept silent: code already running in an existing project keeps working
+# against a different model; a new project cannot call the id at all, stated in summary and fix_hint. routes_to kept:
+# an evidence item names gemini-4-carbon. verified reset to false pending an independent review.
+#
 # Authored 2026-12-04 by an author agent from primary sources only (Markdown twins, fetched 2026-12-04;
 # ai.google.dev redirects to aistudio.google.com/docs): the Gemini API changelog (December 1, 2026 entry "Gemini 4
 # Argon deprecation"), the deprecations page (Gemini 4 models callout and table), the Gemini 4 Argon model page and
@@ -25,19 +38,19 @@ kind: model
 severity: silent
 effective: '2026-12-15'
 routes_to: gemini-4-carbon
-summary: From December 15, 2026, Gemini API requests for the deprecated gemini-4-argon automatically route to gemini-4-carbon at Gemini 4 Carbon rates; Carbon can spend more thinking tokens, raising output spend and latency.
-detail: Google's December 1, 2026 changelog says gemini-4-argon is deprecated and that, effective December 15, 2026, it will no longer be available to select in Google AI Studio and all API requests to gemini-4-argon will automatically route to gemini-4-carbon at Gemini 4 Carbon rates. Google says both models share the same API schema and rate limits, so existing integrations keep working, and that Standard, Batch, Flex and Priority rates match ($4.00 per 1M input tokens and $20.00 per 1M output tokens on Standard). It also says gemini-4-carbon can spend more thinking tokens on complex tasks, which can raise output token spend and latency per request, and tells callers to review thinking_level, max_output_tokens and client timeouts before December 15, 2026. The deprecations page lists gemini-4-argon (released October 13, 2026) with a December 15, 2026 shutdown date and gemini-4-carbon as the replacement, noting that requests will route to it, and suggests gemini-4-neon for faster responses.
+summary: Since December 15, 2026, Gemini API requests for the deprecated gemini-4-argon from existing projects automatically route to gemini-4-carbon at Gemini 4 Carbon rates; new projects cannot call gemini-4-argon. Carbon can spend more thinking tokens, raising output spend and latency.
+detail: Google's December 15, 2026 changelog entry says gemini-4-argon is deprecated and no longer available to select in Google AI Studio, and that, effective December 15, 2026, API requests to gemini-4-argon from existing projects automatically route to gemini-4-carbon at Gemini 4 Carbon rates; new projects cannot call gemini-4-argon. The deprecations page and the gemini-4-argon model page say the same. Google's December 1, 2026 entry says both models share the same API schema and rate limits, so existing integrations keep working, and the model page says Standard, Batch, Flex and Priority rates match. Google says gemini-4-carbon can spend more thinking tokens on complex tasks, which can raise output token spend and latency per request, and told callers to review thinking_level, max_output_tokens and client timeouts. Google directs callers to update the model string to gemini-4-carbon, or to use gemini-4-neon for faster responses.
 signatures:
 - gemini-4-argon
 source_url: https://ai.google.dev/gemini-api/docs/changelog
 verified: true
 verified_by: claude
-verified_on: '2026-12-04'
+verified_on: "2026-12-17"
 evidence:
 - Gemini 4 Argon deprecation
-- Effective December 15, 2026, Gemini 4 Argon will no longer be available
+- from existing projects automatically route to gemini-4-carbon
+- New projects cannot call gemini-4-argon
 - so existing integrations keep working
-- gemini-4-carbon can spend more thinking tokens on complex tasks
 - url: https://ai.google.dev/gemini-api/docs/deprecations.md.txt
-  text: Effective December 15, 2026, API requests will automatically route to gemini-4-carbon
-fix_hint: Before December 15, 2026, change the model string from gemini-4-argon to gemini-4-carbon (including any agent_config model overrides in Managed Agents), as Google directs, or to gemini-4-neon if you want faster responses. Because Carbon can spend more thinking tokens per turn, follow Google's Carbon migration guide (keep thinking_level at medium or set it to low for lower latency, raise max_output_tokens to at least 32,768, increase HTTP timeouts or use background=True), then re-test output quality, latency and token spend.
+  text: Effective December 15, 2026, API requests to gemini-4-argon from existing projects
+fix_hint: Change the model string from gemini-4-argon to gemini-4-carbon (including any agent_config model overrides in Managed Agents), as Google directs, or to gemini-4-neon if you want faster responses; this is required for any new project, which cannot call gemini-4-argon. Because Carbon can spend more thinking tokens per turn, follow Google's Carbon migration guide (keep thinking_level at medium or set it to low for lower latency, raise max_output_tokens to at least 32,768, increase HTTP timeouts or use background=True), then re-test output quality, latency and token spend.

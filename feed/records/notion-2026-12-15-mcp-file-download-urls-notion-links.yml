@@ -1,0 +1,28 @@
+# Independent review 2026-12-17 by a fresh reviewer agent (docs/REVIEW.md): fix (detail narrowed to private files; Notion Sites files still open without sign-in), applied.
+# Authored 2026-12-17 from watch lead #106 (Notion changelog, December 15, 2026), from the primary sources only:
+# the Notion changelog (https://developers.notion.com/page/changelog.md) and the Work with files technical reference
+# (https://developers.notion.com/guides/mcp/tools-files-reference.md). Not yet independently reviewed.
+# Severity: silent. notion-get-file-download-urls still succeeds and still returns files with reference and url, but
+# the url is now a Notion link, not a signed URL: a link to a private file opens only for a signed-in Notion user with
+# access, and expiry_time is gone. Code that fetches the url server-side or reads expiry_time breaks without a tool error.
+# Signatures: only the tool name (the scanner also matches mcp__<server>__notion-get-file-download-urls). expiry_time is
+# left out: too generic to scan for, and the code that reads it usually sits next to the tool call anyway.
+id: notion-2026-12-15-mcp-file-download-urls-notion-links
+vendor: Notion MCP
+surface: MCP tool notion-get-file-download-urls — url and expiry_time in the response
+kind: mcp
+severity: silent
+effective: "2026-12-15"
+summary: notion-get-file-download-urls now returns Notion links instead of signed URLs and no longer returns expiry_time; read file contents with the new notion-get-file-content
+detail: From December 15, 2026, notion-get-file-download-urls in Notion MCP returns Notion links instead of signed URLs. A link is the same on every call and doesn't expire. A link to a private file opens only for a user who's signed in to Notion and can access the file (a file on a page published with Notion Sites opens without signing in), so Notion says the links are meant for people and should be shared with the user rather than with other services. The response no longer includes expiry_time; files still list reference and url, and unresolved still lists references with a reason. To read a file's contents, Notion added notion-get-file-content, which takes a notion-file-block:// reference or a link from notion-get-file-download-urls and returns one MCP content block; files are limited to 5 MiB, and the tool is available in OAuth connections but not in workspace-owned connections. Code that downloads a private file's url from a server or reads expiry_time gets no tool error but no longer gets the file or the expiry.
+signatures: ["notion-get-file-download-urls"]
+source_url: "https://developers.notion.com/page/changelog"
+verified: true
+verified_by: claude
+verified_on: "2026-12-17"
+evidence:
+  - "now returns Notion links instead of signed URLs"
+  - "The response no longer includes `expiry_time`."
+  - "December 15, 2026"
+  - {url: "https://developers.notion.com/guides/mcp/tools-files-reference.md", text: "available in OAuth connections but not in workspace-owned connections"}
+fix_hint: To read a file yourself, call notion-get-file-content with the notion-file-block:// reference (or the link) instead of downloading the url from notion-get-file-download-urls; files over 5 MiB return file_too_large, so give the user the link instead. Stop reading expiry_time and drop refresh-before-expiry logic. Give the links to people, not to other services. In workspace-owned connections, which can't use notion-get-file-content, share the link with the user.
