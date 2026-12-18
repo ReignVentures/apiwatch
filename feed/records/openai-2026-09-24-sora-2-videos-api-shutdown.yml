@@ -5,6 +5,8 @@
 # replicate.video('openai/sora-2') stays a hit: Replicate's openai/sora-2 page carries OpenAI's September 24, 2026 discontinuation notice.
 # 2026-11-14 night shift: OpenAI restructured the deprecations page; the "2026-03-24: Sora 2 video generation models and Videos API" heading and the "removal from the API on September 24, 2026" sentence are gone. Evidence re-quoted from the Past deprecations rows (Sep 24, 2026: Videos API, sora-2, sora-2-pro and three snapshots, each "No one-to-one replacement", notice Mar 24, 2026). Summary and detail now say "no one-to-one replacement" as the table does (was "no replacement" / "no recommended replacement"). The Videos API reference item still loads and now carries a shutdown banner. Ids, date and scope unchanged. verified reset to false pending review.
 # 2026-11-14 independent review (docs/REVIEW.md, fresh agent): pass. apiwatch check ok.
+# 2026-12-18 night shift repair: the source check found "api.openai.com/v1/videos" gone from the Create a video reference (.md); OpenAI dropped the curl examples. That page now shows "post /videos" under a banner "The Sora 2 models and Videos API were shut down on September 24, 2026"; evidence now quotes "post /videos" (the /v1 prefix is OpenAI's base URL, as in the API overview's curl https://api.openai.com/v1/models). Deprecations rows re-checked and unchanged; ids, date, summary, detail, signatures, context and exclude unchanged. verified reset to false pending review.
+# 2026-12-18 independent review (docs/REVIEW.md, fresh agent): pass.
 id: openai-2026-09-24-sora-2-videos-api-shutdown
 vendor: OpenAI
 surface: Videos API and sora-2 / sora-2-pro models
@@ -19,11 +21,11 @@ exclude: ["res/v1/videos", "/v1/videos/text2video", "/v1/videos/image2video", "/
 source_url: "https://developers.openai.com/api/docs/deprecations"
 verified: true
 verified_by: claude
-verified_on: '2026-11-14'
+verified_on: '2026-12-18'
 evidence:
   - "Sep 24, 2026 | Videos API | No one-to-one replacement | Mar 24, 2026"
   - "Sep 24, 2026 | sora-2-pro | No one-to-one replacement"
   - "Sep 24, 2026 | sora-2-2025-12-08"
   - "sora-2-pro-2025-10-06"
-  - {"url": "https://developers.openai.com/api/reference/resources/videos/methods/create.md", "text": "api.openai.com/v1/videos"}
+  - {"url": "https://developers.openai.com/api/reference/resources/videos/methods/create.md", "text": "post /videos"}
 fix_hint: Pick another video provider or remove the feature; put video generation behind an interface so the provider swap is one module.

@@ -14,7 +14,7 @@ Vendors retire models, rename MCP tools, and change API behavior on a schedule y
 The feed holds 168 reviewed changes, each checked against the vendor's own page.
 
 * **By vendor:** Google 39, OpenAI 37, Stripe 31, Anthropic 22, Notion MCP 11, Notion 9, xAI 5, Atlassian Rovo MCP 4, GitHub MCP Server 4, Twilio 4, Greenhouse 1, MCP specification 1
-* **By severity:** breaking 122, silent 34, deprecation 12
+* **By severity:** breaking 123, silent 33, deprecation 12
 
 Next dates ([everything in the next 180 days](https://apiwatch.reignventures.co/upcoming)):
 

@@ -10,14 +10,24 @@
 # Fresh reviewer (fix): the Gemini 3.6 guide says the parameters are "deprecated and ignored" from Gemini 3.6 Flash and 3.5 Flash-Lite
 # (both GA on July 21, 2026) and all later models, and a 400 is announced for future generations. Severity deprecation -> silent,
 # summary/detail/fix_hint updated, evidence moved from the 3.5 guide and latest-model page to whats-new-gemini-3.6.md.txt.
+# 2026-12-18 night shift repair: the check lost "deprecated and ignored" and "supplying these parameters returns an HTTP 400
+# error" from the Gemini 3.6 guide (ai.google.dev now 301s to aistudio.google.com/docs). The guide was reworded and the facts
+# changed: Gemini 3.5 Flash, 3.5 Flash-Lite, 3.6 Flash, 3.7 Flash, 3.8 Flash and all Gemini 4 models deprecate the three
+# parameters; in-range temperature/top_p are silently ignored with HTTP 200; top_k on the Interactions API and out-of-range
+# values return 400 (present tense, not future); future models may return 400 for any custom value. The text generation
+# guide adds that in-range values (top_k too, outside the Interactions API) are ignored with HTTP 200.
+# Severity silent -> breaking: a top_k request to these models on the Interactions API fails with 400 today ("calls fail");
+# generateContent and in-range temperature/top_p stay silent (no error, ignored), which the detail spells out. Reviewer: weigh
+# silent if the feed should rate by the majority case. Summary, detail, fix_hint and evidence rewritten; signatures kept.
+# 2026-12-18 independent review (docs/REVIEW.md, fresh agent): fix. Breaking confirmed (top_k on the Interactions API and out-of-range values return 400 now); detail now says the guides give no start date for the 400s and that gemini-2.5-flash/pro route to affected models since Dec 1, 2026. Applied.
 id: google-2026-07-21-sampling-parameters-deprecated
 vendor: Google
 surface: Gemini API generation config temperature, top_p, top_k
 kind: rest
-severity: silent
+severity: breaking
 effective: '2026-07-21'
-summary: Google deprecated temperature, top_p and top_k in the Gemini API on July 21, 2026; Gemini 3.6+ models ignore them
-detail: The July 21, 2026 Gemini API changelog marks temperature, top_p and top_k as deprecated. Starting with Gemini 3.6 Flash and Gemini 3.5 Flash-Lite, and for all future models, the API ignores them; Google says supplying them will return an HTTP 400 error in future model generations, with no date given. Remove them from all requests.
+summary: Google deprecated temperature, top_p and top_k for Gemini 3.5 Flash and later models; top_k on the Interactions API returns HTTP 400
+detail: The July 21, 2026 Gemini API changelog marks temperature, top_p and top_k as deprecated. Per the Gemini 3.6 and text generation guides, Gemini 3.5 Flash, Gemini 3.5 Flash-Lite, Gemini 3.6 Flash, Gemini 3.7 Flash, Gemini 3.8 Flash, all Gemini 4 models and future releases deprecate them. In-range custom values are silently ignored with HTTP 200 and no warning, except that on the Interactions API passing top_k returns HTTP 400. Out-of-range values return 400, and Google says future models may return 400 for any custom value. The guides do not say when the 400 responses began. Since December 1, 2026, requests to gemini-2.5-flash and gemini-2.5-pro route to gemini-3.5-flash-lite and gemini-3.8-flash, so these rules apply to them too. Google says to remove these parameters from all requests; earlier Gemini 3 models can keep the defaults.
 signatures:
 - temperature=
 - 'temperature:'
@@ -62,12 +72,14 @@ exclude:
 source_url: https://ai.google.dev/gemini-api/docs/changelog.md.txt
 verified: true
 verified_by: claude
-verified_on: '2026-10-14'
+verified_on: '2026-12-18'
 evidence:
 - July 21, 2026
 - temperature, top_p and top_k are now deprecated
 - url: https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6.md.txt
-  text: deprecated and ignored
+  text: Passing top_k or out-of-range values returns HTTP 400
 - url: https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6.md.txt
-  text: supplying these parameters returns an HTTP 400 error
-fix_hint: Remove temperature, top_p and top_k from generation configs; the Gemini 3.6 guide suggests a system instruction with explicit rules where you relied on low temperature for determinism.
+  text: silently ignores in-range temperature and top_p values with HTTP 200
+- url: https://ai.google.dev/gemini-api/docs/text-generation.md.txt
+  text: These models silently ignore in-range
+fix_hint: Remove temperature, top_p and top_k from generation configs sent to Gemini 3.5 Flash and later models (drop top_k first on the Interactions API, where it returns 400); Google suggests a system instruction with explicit rules where you relied on these settings for determinism.
