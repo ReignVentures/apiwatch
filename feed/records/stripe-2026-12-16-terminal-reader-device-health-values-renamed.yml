@@ -1,0 +1,69 @@
+# Written by an author agent from the Stripe changelog lead for API version 2026-12-16.preview, from the primary source page and the Stripe SDK beta
+# CHANGELOGs (raw.githubusercontent.com) only. Not yet reviewed (docs/REVIEW.md).
+# Scope: PUBLIC PREVIEW API version 2026-12-16.preview, and only integrations that used Terminal Reader device health in PRIVATE PREVIEW and upgrade.
+# Recorded: device_health values healthy -> no_issues_detected and unhealthy -> needs_attention; List Readers no longer accepts device_health=unhealthy;
+# device_health / device_health_details always present and non-null (unavailable / empty array). Not recorded as a change: the feature itself (Added rows
+# in the page's tables are additive for everyone not in the private preview).
+# Signatures: bare healthy/unhealthy are generic words (health checks, k8s probes), so only quoted value forms ("unhealthy", 'unhealthy', "healthy",
+# 'healthy') and the list filter device_health=unhealthy are signed, and every file must also mention device health (device_health, or deviceHealth /
+# DeviceHealth, which lowercase to devicehealth) plus terminal or reader. "healthy" never matches inside "unhealthy" (the quote must sit right before it).
+# Go/Java/.NET: no public SDK ever had enum constants for the old values (each beta CHANGELOG says device_health support was added in this release; beta terminal_reader.go defines only NeedsAttention / NoIssuesDetected / Unavailable), so typed forms are not signed; raw string comparisons are caught by the quoted-value signatures.
+# Severity: breaking. List Readers with device_health=unhealthy is no longer accepted (the call fails); checks for "healthy"/"unhealthy" silently stop
+# matching. Only after the caller upgrades; staying on the existing version needs no change (the page says so).
+# repo_context gates on a preview API version string or the SDK versions the page names for this version (python 17.3.0b2, node 23.5.0-beta.2,
+# ruby 22.1.0-beta.2 = RubyGems 22.1.0.pre.beta.2, php 24.1.0-beta.2, go v87.4.0-beta.2, java 35.1.0-beta.2, .NET 53.4.0-beta.2); each SDK's beta
+# CHANGELOG says that release pins 2026-12-16.preview and adds device_health. Later betas that keep this version are only caught by the .preview string.
+# Independent review (docs/REVIEW.md) 2026-12-19 by a fresh agent: fix (dropped inferred Go constants TerminalReaderDeviceHealthHealthy/Unhealthy, not in any source), applied; severity breaking confirmed.
+id: stripe-2026-12-16-terminal-reader-device-health-values-renamed
+vendor: Stripe
+surface: 'Stripe API 2026-12-16.preview (public preview) — Terminal Reader device_health values renamed for private-preview users; List Readers drops device_health=unhealthy'
+kind: rest
+severity: breaking
+effective: '2026-12-16'
+summary: 'For integrations that used Terminal Reader device health in private preview and upgrade to Stripe''s 2026-12-16.preview, device_health returns no_issues_detected instead of healthy and needs_attention instead of unhealthy, and List Readers no longer accepts device_health=unhealthy'
+detail: 'This applies only to integrations that used Terminal Reader device health in private preview and upgrade to the public preview version 2026-12-16.preview, or to the SDK versions for it (stripe-python 17.3.0b2, stripe-node 23.5.0-beta.2, stripe-ruby 22.1.0-beta.2, stripe-php 24.1.0-beta.2, stripe-go 87.4.0-beta.2, stripe-java 35.1.0-beta.2, Stripe.net 53.4.0-beta.2). In device_health responses, healthy is replaced by no_issues_detected and unhealthy by needs_attention. When listing readers, use device_health=needs_attention instead of device_health=unhealthy, which the List Readers API no longer accepts. device_health and device_health_details are now always present and non-null: a reader without a device health assessment returns unavailable and an empty array. By default, assessments are available only for smart readers. Stripe says no change is needed if you stay on your existing API version.'
+signatures:
+- device_health=unhealthy
+- '"unhealthy"'
+- '''unhealthy'''
+- '"healthy"'
+- '''healthy'''
+context:
+- - device_health
+  - terminal
+- - device_health
+  - reader
+- - devicehealth
+  - terminal
+- - devicehealth
+  - reader
+repo_context:
+- 0.preview
+- 1.preview
+- 2.preview
+- 3.preview
+- 4.preview
+- 5.preview
+- 6.preview
+- 7.preview
+- 8.preview
+- 9.preview
+- dep:pypi:stripe@17.3.0b2
+- dep:npm:stripe@23.5.0-beta.2
+- dep:rubygems:stripe@22.1.0.pre.beta.2
+- dep:packagist:stripe/stripe-php@24.1.0-beta.2
+- dep:go:github.com/stripe/stripe-go/v87@87.4.0-beta.2
+- stripe-java:35.1.0-beta.2
+- Stripe.net" Version="53.4.0-beta.2
+source_url: https://docs.stripe.com/changelog/endive/2026-12-16/2026-12-16-updates-terminal-reader-device-health-preview.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-19'
+evidence:
+- replaces `healthy` with `no_issues_detected` and `unhealthy` with `needs_attention`
+- The List Readers API no longer accepts `device_health=unhealthy`.
+- now always present and non-null
+- 'Stripe-Version: 2026-12-16.preview'
+- url: https://raw.githubusercontent.com/stripe/stripe-python/beta/CHANGELOG.md
+  text: This release changes the pinned API version to `2026-12-16.preview`.
+fix_hint: 'Before moving to 2026-12-16.preview (or its SDK versions), if you used device health in private preview: check device_health for no_issues_detected instead of healthy and needs_attention instead of unhealthy, list readers with device_health=needs_attention instead of device_health=unhealthy, and handle unavailable with an empty device_health_details array for readers that have no assessment.'

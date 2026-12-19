@@ -1,0 +1,115 @@
+# Written by an author agent from the Stripe changelog lead for 2026-12-16.preview, from the primary source page and the Stripe SDK beta CHANGELOGs
+# (raw.githubusercontent.com, reachable) only. Not yet independently reviewed (docs/REVIEW.md).
+# Scope: PUBLIC PREVIEW API version 2026-12-16.preview. Stripe updates the Signals API preview to match the generally available Signals API released in
+# 2026-12-16.endive; the page's Impact section is addressed to callers "upgrading from an earlier preview version". It says nothing about GA
+# 2026-12-16.endive callers changing, so the record is gated on preview usage only (repo_context below) and does not claim GA callers are affected.
+# Recorded (the four breaking items the page lists): list Account Signals now requires account_details.account or account_details.customer and returns
+# only the latest signal per type by default (latest_per_type, created filter added; signals older than 180 days always omitted); fraudulent_website.details
+# replaced by fraudulent_website.additional_details.explanation on Account Signals and evaluated_signals.fraudulent_website on Account Evaluations;
+# account_details.data.identity removed from Account Activities (object and create params); login_decision / registration_decision removed from
+# create Account Evaluations account_activity_details.data.type. Not recorded separately: the additive parts (latest_per_type, created, additional_details).
+# Signatures: a missing parameter can't be grepped, so the list change is signed on the list call / list-params type in the SDK spellings the page lists
+# (v2.signals.AccountSignalListParams, V2::Signals::AccountSignalListParams, V2\Signals\AccountSignal.all(), V2.Signals.AccountSignalListOptions,
+# V2SignalsAccountSignalListParams) plus the service call forms (account_signals.list, accountSignals.list, accountSignals->all, accountSignals().list,
+# AccountSignals.List) and the REST path. Bare details / identity are never signatures: only the fraudulent_website.details and
+# account_details.data.identity path forms (dot, optional-chaining, PHP arrow, dict/hash subscripts, .NET/Go PascalCase, Java getters) are signed.
+# Java getter chains (getFraudulentWebsite().getDetails(), getAccountDetails().getData().getIdentity()) and the Java enum spelling LOGIN_DECISION /
+# REGISTRATION_DECISION follow stripe-java convention; the page lists the field and value names only. Go's typed enum constants for these values are
+# not signed (unverified spelling). Writes of identity inside a nested create-params dict ({"data": {"identity": ...}}) are not signed.
+# context requires a Signals resource in the file (account_signal(s), account_evaluation(s), account_activit(y|ies), fraudulent_website, in snake and
+# collapsed/camel spellings, each AND "signals"). Known false positive: the create Account Activity endpoint still accepts login_decision and
+# registration_decision, so a file that only creates Account Activities with those types is flagged too. Also: Account Evaluations keep
+# account_details.data.identity (only Account Activities lose it), so evaluation code that reads or sends it is flagged too.
+# Severity: breaking, as the page labels it: the list call and the evaluation create return errors, and the removed properties are gone.
+# repo_context gates on a preview API version string or the preview SDK pins the page lists (python 17.3.0b2, node 23.5.0-beta.2, ruby 22.1.0-beta.2,
+# php 24.1.0-beta.2, java 35.1.0-beta.2, go v87.4.0-beta.2, .NET 53.4.0-beta.2); each SDK's beta CHANGELOG says that release pins 2026-12-16.preview and
+# lists these Signals removals. The *.beta.1 releases of the same day have empty notes, so they are not gated. RubyGems spells the Ruby pin 22.1.0.pre.beta.2.
+# Independent review (docs/REVIEW.md) 2026-12-19 by a fresh agent: fix (evidence string trimmed to 12 words, AccountSignals.ListAsync added, Account Evaluations identity false positive documented), applied.
+id: stripe-2026-12-16-signals-api-preview-ga-changes
+vendor: Stripe
+surface: 'Stripe API 2026-12-16.preview (public preview) — Signals API: list Account Signals requires account_details; fraudulent_website.details, account_details.data.identity and login_decision / registration_decision evaluation types removed'
+kind: rest
+severity: breaking
+effective: '2026-12-16'
+summary: 'In Stripe''s public preview API version 2026-12-16.preview, the Signals API preview is updated to match the generally available version: list Account Signals requires account_details.account or account_details.customer, fraudulent_website.details is replaced, Account Activities drop account_details.data.identity, and create Account Evaluations rejects login_decision and registration_decision'
+detail: 'This applies to callers of the Signals API preview who upgrade from an earlier preview version to 2026-12-16.preview, or to the preview SDKs for it (stripe-python 17.3.0b2, stripe-node 23.5.0-beta.2, stripe-ruby 22.1.0-beta.2, stripe-php 24.1.0-beta.2, stripe-java 35.1.0-beta.2, stripe-go v87.4.0-beta.2, Stripe.net 53.4.0-beta.2). Stripe says the release updates the preview to match the generally available Signals API released in 2026-12-16.endive. List Account Signals requests that provide neither account_details.account nor account_details.customer return an error; by default the endpoint now returns only the latest signal for each requested type (set latest_per_type to false for historical signals) and always omits signals more than 180 days old. On Account Signals of type fraudulent_website, fraudulent_website.details is replaced by fraudulent_website.additional_details.explanation; on Account Evaluations, evaluated_signals.fraudulent_website.details is replaced by evaluated_signals.fraudulent_website.additional_details.explanation. Account Activities no longer include account_details.data.identity. Create Account Evaluations requests that pass login_decision or registration_decision in account_activity_details.data.type return an error; the create Account Activity endpoint still accepts both values. Stripe classes this as a breaking change.'
+signatures:
+- account_signals.list
+- account_signals.list_async
+- accountSignals.list
+- accountSignals->all
+- accountSignals().list
+- AccountSignals.List
+- AccountSignals.ListAsync
+- AccountSignalListParams
+- AccountSignalListOptions
+- V2SignalsAccountSignalListParams
+- /v2/signals/account_signals
+- fraudulent_website.details
+- fraudulent_website?.details
+- fraudulent_website->details
+- '["fraudulent_website"]["details"]'
+- '[''fraudulent_website''][''details'']'
+- '[:fraudulent_website][:details]'
+- FraudulentWebsite.Details
+- FraudulentWebsite?.Details
+- getFraudulentWebsite().getDetails()
+- account_details.data.identity
+- account_details?.data?.identity
+- account_details->data->identity
+- '["account_details"]["data"]["identity"]'
+- '[''account_details''][''data''][''identity'']'
+- '[:account_details][:data][:identity]'
+- AccountDetails.Data.Identity
+- AccountDetails?.Data?.Identity
+- getAccountDetails().getData().getIdentity()
+- login_decision
+- registration_decision
+- LOGIN_DECISION
+- REGISTRATION_DECISION
+context:
+- - signals
+  - account_signal
+- - signals
+  - accountsignal
+- - signals
+  - account_evaluation
+- - signals
+  - accountevaluation
+- - signals
+  - account_activit
+- - signals
+  - accountactivit
+- - signals
+  - fraudulent_website
+- - signals
+  - fraudulentwebsite
+repo_context:
+- 0.preview
+- 1.preview
+- 2.preview
+- 3.preview
+- 4.preview
+- 5.preview
+- 6.preview
+- 7.preview
+- 8.preview
+- 9.preview
+- dep:pypi:stripe@17.3.0b2
+- dep:npm:stripe@23.5.0-beta.2
+- dep:rubygems:stripe@22.1.0.pre.beta.2
+- dep:packagist:stripe/stripe-php@24.1.0-beta.2
+- dep:go:github.com/stripe/stripe-go/v87@87.4.0-beta.2
+- stripe-java:35.1.0-beta.2
+- Stripe.net" Version="53.4.0-beta.2
+source_url: https://docs.stripe.com/changelog/endive/2026-12-16/makes-the-signals-api-generally-available.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-19'
+evidence:
+- Provide a v2 Account ID or a Customer ID
+- replaces the `fraudulent_website.details` property with the
+- Removes the `account_details.data.identity` property.
+- Removes the `login_decision` and `registration_decision` values from
+- 'Stripe-Version: 2026-12-16.preview'
+fix_hint: 'Before moving to 2026-12-16.preview (or its preview SDKs): pass account_details.account (a v2 Account ID) or account_details.customer (a Customer ID) on every list Account Signals request, and set latest_per_type to false if you rely on historical signals; read fraudulent_website.additional_details.explanation (and evaluated_signals.fraudulent_website.additional_details.explanation on Account Evaluations) instead of fraudulent_website.details; remove account_details.data.identity from Account Activity requests and from code that reads it; and stop passing login_decision or registration_decision in account_activity_details.data.type when creating Account Evaluations (the create Account Activity endpoint still accepts them).'

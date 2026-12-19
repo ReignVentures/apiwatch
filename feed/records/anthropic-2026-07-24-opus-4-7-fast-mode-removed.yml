@@ -12,6 +12,7 @@
 # Facts unchanged; the fast-mode.md evidence now quotes the current text.
 # Re-review 2026-11-11 by a fresh reviewer agent: pass, no field corrections.
 # 2026-12-01 independent review (docs/REVIEW.md): pass, no corrections; check ok.
+# Repaired 2026-12-19 (night shift): fast-mode.md now reads "Fast mode is available for ..." (was "available on"); the fast-mode evidence item quotes the new sentence. Facts unchanged. Fresh review 2026-12-19: pass, no corrections; check ok.
 id: anthropic-2026-07-24-opus-4-7-fast-mode-removed
 vendor: Anthropic
 surface: Messages API speed "fast" (fast-mode-2026-02-01 beta) on claude-opus-4-7
@@ -31,12 +32,12 @@ context:
 source_url: https://platform.claude.com/docs/en/release-notes/overview.md
 verified: true
 verified_by: claude
-verified_on: '2026-12-01'
+verified_on: '2026-12-19'
 evidence:
 - We've removed fast mode for Claude Opus 4.7
 - they do not fall back to standard speed
 - with removal on July 24, 2026
 - url: https://platform.claude.com/docs/en/build-with-claude/fast-mode.md
-  text: available on Claude Fable 5.2, Claude Mythos 5.2, and Claude Opus 5.5
+  text: Fast mode is available for Claude Fable 5.2, Claude Mythos 5.2, and Claude Opus 5.5
 - 'Requests to claude-opus-4-8 with speed: "fast" now return an error'
 fix_hint: 'Either drop speed "fast" (and the fast-mode-2026-02-01 beta) from claude-opus-4-7 requests, or move fast-mode traffic to claude-opus-5-5, which does not need the beta header. Do not move it to claude-opus-4-8; fast mode there was removed on November 30, 2026 and requests with speed "fast" now return an error.'

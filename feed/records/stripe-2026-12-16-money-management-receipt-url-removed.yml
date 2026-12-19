@@ -1,0 +1,97 @@
+# Written by an author agent from the Stripe changelog lead for 2026-12-16.preview, from the primary source page and the Stripe SDK beta CHANGELOGs
+# (raw.githubusercontent.com, reachable) only. Not yet independently reviewed (docs/REVIEW.md).
+# Scope: PUBLIC PREVIEW API version 2026-12-16.preview. receipt_url is removed from six v2 money management resources (OutboundPayment, OutboundTransfer,
+# InboundTransfer, ReceivedCredit, ReceivedDebit, Adjustment); hosted regulatory receipts move to Transaction.regulatory_receipt (an object with status,
+# url, url_expires_at). Signatures are the field spellings the page lists per SDK: receipt_url (REST, Ruby, Python, PHP, Node), receiptUrl (Java, plus the
+# getReceiptUrl getter), ReceiptURL (Go), ReceiptUrl (.NET).
+# receipt_url is generic and very common on v1 Charge (charge.receipt_url), so context needs money management plus one of the six resources in the same
+# file, in the SDK spellings (money_management/outbound_payments, client.v2.money_management.outbound_payments, stripe.v2.money_management.OutboundPayment,
+# v2.moneyManagement.outboundPayments, V2::MoneyManagement::OutboundPayment, v2.moneymanagement.OutboundPayment, V2MoneyManagementOutboundPayment, ...).
+# v1 Treasury objects with similar names (treasury OutboundPayment, ReceivedCredit) never mention money management. A file that reads v1 Charge.receipt_url
+# AND handles one of these v2 resources may still be flagged on the charge line.
+# Severity: breaking, as the page labels it and like stripe-2026-10-28-received-credit-bank-transfer-accounts-removed: the property is gone, so typed SDK
+# reads fail to compile and dynamic reads get no value.
+# repo_context gates on a preview API version string or the preview SDK pins the page lists (python 17.3.0b2, node 23.5.0-beta.2, ruby 22.1.0-beta.2,
+# php 24.1.0-beta.2, java 35.1.0-beta.2, go v87.4.0-beta.2, .NET 53.4.0-beta.2); each SDK's beta CHANGELOG says that release pins 2026-12-16.preview.
+# The *.beta.1 releases of the same day have empty notes, so they are not gated. RubyGems spells the Ruby pin 22.1.0.pre.beta.2.
+# Independent review (docs/REVIEW.md) 2026-12-19 by a fresh reviewer agent: pass, no corrections; check ok. Exact beta.2 pins; later betas are caught only by a .preview version string.
+id: stripe-2026-12-16-money-management-receipt-url-removed
+vendor: Stripe
+surface: 'Stripe API 2026-12-16.preview (public preview) — receipt_url removed from v2 money management OutboundPayment, OutboundTransfer, InboundTransfer, ReceivedCredit, ReceivedDebit and Adjustment (use Transaction.regulatory_receipt)'
+kind: rest
+severity: breaking
+effective: '2026-12-16'
+summary: 'In Stripe''s public preview API version 2026-12-16.preview, receipt_url is removed from six v2 money management resources; hosted regulatory receipts are available only through regulatory_receipt on the Transaction resource'
+detail: 'This applies only to callers on the public preview version 2026-12-16.preview, or on the preview SDKs for it (stripe-python 17.3.0b2, stripe-node 23.5.0-beta.2, stripe-ruby 22.1.0-beta.2, stripe-php 24.1.0-beta.2, stripe-java 35.1.0-beta.2, stripe-go v87.4.0-beta.2, Stripe.net 53.4.0-beta.2), who use v2 money management. The receipt_url property is removed from OutboundPayment, OutboundTransfer, InboundTransfer, ReceivedCredit, ReceivedDebit and Adjustment. To get a receipt, list Transactions with flow set to the flow object''s ID and read regulatory_receipt.url. regulatory_receipt is an object: url is present only when regulatory_receipt.status is available (it is null when pending, not_applicable or url_expired), and the URL is temporary, valid until regulatory_receipt.url_expires_at. Stripe classes this as a breaking change.'
+signatures:
+- receipt_url
+- receiptUrl
+- getReceiptUrl
+- ReceiptURL
+- ReceiptUrl
+context:
+- - money_management
+  - outbound_payment
+- - moneymanagement
+  - outboundpayment
+- - money_management
+  - outboundpayment
+- - money_management
+  - outbound_transfer
+- - moneymanagement
+  - outboundtransfer
+- - money_management
+  - outboundtransfer
+- - money_management
+  - inbound_transfer
+- - moneymanagement
+  - inboundtransfer
+- - money_management
+  - inboundtransfer
+- - money_management
+  - received_credit
+- - moneymanagement
+  - receivedcredit
+- - money_management
+  - receivedcredit
+- - money_management
+  - received_debit
+- - moneymanagement
+  - receiveddebit
+- - money_management
+  - receiveddebit
+- - money_management
+  - adjustment
+- - moneymanagement
+  - adjustment
+repo_context:
+- 0.preview
+- 1.preview
+- 2.preview
+- 3.preview
+- 4.preview
+- 5.preview
+- 6.preview
+- 7.preview
+- 8.preview
+- 9.preview
+- dep:pypi:stripe@17.3.0b2
+- dep:npm:stripe@23.5.0-beta.2
+- dep:rubygems:stripe@22.1.0.pre.beta.2
+- dep:packagist:stripe/stripe-php@24.1.0-beta.2
+- dep:go:github.com/stripe/stripe-go/v87@87.4.0-beta.2
+- stripe-java:35.1.0-beta.2
+- Stripe.net" Version="53.4.0-beta.2
+source_url: https://docs.stripe.com/changelog/endive/2026-12-16/moves-hosted-regulatory-receipt-url-to-transactions.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-19'
+evidence:
+- Removes the `receipt_url` property from six money management resources
+- must read `regulatory_receipt.url` from the corresponding Transaction instead
+- 'Stripe-Version: 2026-12-16.preview'
+- url: https://raw.githubusercontent.com/stripe/stripe-python/beta/CHANGELOG.md
+  text: This release changes the pinned API version to `2026-12-16.preview`.
+- url: https://raw.githubusercontent.com/stripe/stripe-node/beta/CHANGELOG.md
+  text: This release changes the pinned API version to `2026-12-16.preview`.
+fix_hint: 'Before moving to 2026-12-16.preview (or its preview SDKs), stop reading receipt_url on v2 OutboundPayment, OutboundTransfer, InboundTransfer, ReceivedCredit, ReceivedDebit and Adjustment. List Transactions with flow set to the flow object''s ID, check regulatory_receipt.status is available, then read regulatory_receipt.url; treat the URL as temporary (valid until regulatory_receipt.url_expires_at) and call refresh_regulatory_receipt for a new one instead of storing it.'

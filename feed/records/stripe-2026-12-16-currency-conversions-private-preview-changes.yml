@@ -1,0 +1,39 @@
+# Written by an author agent from the 2026-12-16.preview changelog lead (apiwatch watch), from the primary source page and the Stripe SDK beta CHANGELOGs only. Not yet reviewed (docs/REVIEW.md).
+# Scope: PUBLIC PREVIEW API version 2026-12-16.preview (v2 money management Currency Conversions), for integrations built during the API's PRIVATE preview.
+# Recorded: the changes the page lists as breaking for private-preview integrators: balance_type=payments now required to convert in the payments balance,
+# exchange rate returned in base_rate, from.amount now the total debit including same-balance fees (response, and the create param for financial accounts),
+# changed error codes on create/retrieve, and FX quotes for a conversion now use usage.type currency_conversion.
+# Not recorded: the additive parts (the API going to public preview, Balance available.for_currency_conversion, fx_quote_expired / FxQuoteExpiredError).
+# Signatures are the REST path only. Every SDK beta CHANGELOG (raw.githubusercontent.com, beta branch) adds the CurrencyConversion resource and its
+# create/list/retrieve methods in the release that pins 2026-12-16.preview (stripe-python 17.3.0b2, stripe-node 23.5.0-beta.2, and the same for
+# ruby/php/java/go/dotnet), so typed SDK calls (currency_conversions.create, currencyConversions.create, CurrencyConversionCreateParams, …) cannot predate
+# the public preview: code using them was written against the new behavior and would be a false positive. Private-preview code reached the API by raw HTTP
+# or the SDKs' raw-request helpers, both of which carry the path. Gap: if Stripe handed private-preview customers private SDK builds, their typed calls are missed.
+# The singular currency_conversion is not a signature: it is also a Checkout Session field, a v2 Transaction flow/category value, and the new FX quote value.
+# No repo_context: the path exists only in preview, so any caller is on a preview version; the Stripe-Version header is often set outside the calling file.
+# Severity breaking: a payments-balance create without balance_type now fails; the from.amount change is silent and is covered in detail.
+# Independent review (docs/REVIEW.md) 2026-12-19 by a fresh reviewer agent: pass, no corrections; check ok.
+id: stripe-2026-12-16-currency-conversions-private-preview-changes
+vendor: Stripe
+surface: 'Stripe API 2026-12-16.preview (public preview) — v2 Currency Conversions changes for private-preview integrations: balance_type required for the payments balance, base_rate, from.amount includes same-balance fees'
+kind: rest
+severity: breaking
+effective: '2026-12-16'
+summary: 'In Stripe''s public preview API version 2026-12-16.preview, the v2 Currency Conversions API changes in ways that can break integrations built during its private preview: converting in the payments balance requires balance_type=payments, and from.amount now includes fees taken from the same balance'
+detail: 'This applies to integrations that called /v2/money_management/currency_conversions during the API''s private preview. Stripe lists these changes: to create a conversion in your payments balance you must now set balance_type to payments; the response returns the exchange rate in base_rate, which still excludes applicable fees; the returned from.amount is now the total debited in the source currency, including any fees collected from the same balance (fees collected from other balances, such as fees billed to a Connect platform, are still excluded); when you create a conversion in a financial account, the from.amount you pass is now treated as the total to debit from the source-currency balance, matching the payments balance, with fees from a different balance charged in addition; some error codes for create and retrieve have changed; and an FX quote created for a currency conversion must set usage.type to currency_conversion, which responses also return. The from.amount changes alter amounts without an error. Typed SDK calls are not flagged: the preview SDKs add the Currency Conversion resource only in the releases that pin 2026-12-16.preview.'
+signatures:
+- v2/money_management/currency_conversions
+context:
+- stripe
+source_url: https://docs.stripe.com/changelog/endive/2026-12-16/adds-the-currency-conversions-api.md
+verified: true
+verified_by: claude
+verified_on: '2026-12-19'
+evidence:
+- If you integrated with the Currency Conversions API during its
+- To create a conversion in your payments balance, you must now set
+- including any fees collected from the same balance
+- 'Stripe-Version: 2026-12-16.preview'
+- url: https://raw.githubusercontent.com/stripe/stripe-python/beta/CHANGELOG.md
+  text: methods on resource `v2.money_management.CurrencyConversion`
+fix_hint: 'Before moving private-preview Currency Conversions code to 2026-12-16.preview: send balance_type=payments on creates that convert in the payments balance; read the exchange rate from base_rate (fees excluded); treat the returned from.amount as the total debited from the source balance including same-balance fees, and for financial-account creates pass from.amount as the total to debit; update error handling to the current create and retrieve error codes; and create the FX quote with usage.type set to currency_conversion.'
