@@ -1,0 +1,89 @@
+# Draft (author agent, 2026-12-23) from the primary sources only: the Claude Opus 5.6 migration guide (source_url, "Breaking changes"), the Opus 5.6 overview (release date), the what's-new page, the release notes (December 21, 2026 entry), the preserved-thinking prefix-checks page and the thinking blocks reference.
+# Independent review 2026-12-23: fix (dropped output-300k-2026-03-24, a beta header that isn't itself rejected, and ToolChoice::any, not in the sources; batch cap moved to the unmatched part of detail; summary no longer says every platform), applied.
+# Lead: GitHub issue #116 (Opus 5.6 migration guide); launch: GitHub issue #122 (release notes, December 21, 2026). Bites only when code moves to claude-opus-5-6, so every signature is gated on the new model id being in the same file (context): claude-opus-5-6 (Claude API, Claude Platform on AWS, Google Cloud, Foundry; also inside the Bedrock id global.anthropic.claude-opus-5-6) and the SDK constants the guide shows (C#/Rust ClaudeOpus5_6, Java/PHP/Ruby CLAUDE_OPUS_5_6, Go ModelClaudeOpus5_6).
+# Which change applies depends on the starting model (the guide's <Where from-model> blocks): thinking disabled and forced tool_choice from Opus 5, Opus 4.x and Sonnet 5; between_tools from Sonnet 5.5; budget_tokens from Opus 4.6/4.5/4.1; computer_20251124/computer_20250124 from Opus 5, Opus 4.x and Sonnet 5, plus computer_20251124 on Amazon Bedrock from Opus 5.5/Sonnet 5.5 and the others; text_editor_20250124 from Opus 4.1; the output-300k batch header from Opus 5.5, Opus 5, Opus 4.8/4.7/4.6, Sonnet 5.5 and Sonnet 5. The what's-new page says Opus 5.6 accepts the same thinking, effort and tool choice settings as Opus 5.5.
+# Covered: thinking {"type": "disabled"}; thinking {"type": "between_tools"}; manual budget_tokens (thinking type enabled); forced tool_choice any/tool; computer_20251124 and computer_20250124 (all platforms, Bedrock included); text_editor_20250124 (the guide says only text_editor_20250728 is accepted).
+# Not covered (no honest signature, described in detail only where the sources say so): the output-300k-2026-03-24 batch header (not itself rejected; it has no effect, and the error is batch max_tokens above 128,000, which has no signature); the prefix check on edited history ("bound to a different conversation" 400); thinking summaries arriving after the reasoning ends (no error); 30-day data retention (400 on the Claude API, 403 on Google Cloud Google managed); nonstandard schema keywords such as nullable (too generic); MCP server names such as localhost:8080; speed "fast" where fast mode isn't available (conditional; fast-mode-2026-02-01 is also claimed by the Opus 4.7/4.8 fast-mode records); sampling parameters temperature/top_p/top_k (the guide says "can return a 400 error"; temperature is too generic); prefill (no identifier); schema_enforcement_failed (a new stop reason, not a rejected request).
+# SDK type names are the ones the guide's code samples use: ThinkingConfigDisabled, ThinkingConfigDisabledParam (Go), ThinkingConfigParam::disabled / ThinkingConfigParam::enabled (Rust), ThinkingConfigEnabled (C#), ThinkingConfigParamOfEnabled (Go), enabledThinking (Java), ToolChoiceTool, ToolChoiceParamOfTool (Go), ToolChoice::tool (Rust). ToolChoiceAny / ToolChoiceAnyParam / ToolChoiceToolParam / ThinkingConfigEnabledParam / ThinkingConfigDisabledParam / budgetTokens follow the Sonnet 5.5 record's forms.
+# Raw request forms are matched with the spacing the docs use (JSON/Python '"type": "x"', TypeScript 'type: "x"', PHP "'type' => 'x'"); other spacings are missed.
+# Evidence: between_tools and text_editor_20250124 are in the guide but not quoted (five-item cap).
+# In tests/test_records.py _MODEL_SHAPES (same request shapes as the other per-model records, kept apart by context).
+# Known false positives: a file that names claude-opus-5-6 but sends these shapes to another model (e.g. a model switch table, or a fallback to Claude Opus 5.5 that keeps tool_choice any/tool or computer_20251124); thinking/tool_choice "type" literals in unrelated JSON in such a file.
+# Follow-up 2026-12-23: bare between_tools replaced by explicit request forms, the same narrowing the Sonnet 5.6 review required. The Opus 5.6 guide shows only the JSON form ("thinking": { "type": "between_tools" }); {type: between_tools}, ThinkingConfigParam::between_tools and ThinkingConfigBetweenTools(Param) are from the Sonnet 5.6 migration guide, and the other raw spellings follow the per-model records' pattern. Added the CLI '{type: disabled}' form (fresh diff review).
+id: anthropic-2026-12-21-opus-5-6-rejected-request-shapes
+vendor: Anthropic
+surface: Messages API on claude-opus-5-6 — thinking disabled, between_tools and budget_tokens, forced tool_choice (any/tool), computer_20251124 and computer_20250124 (Amazon Bedrock included), text_editor_20250124
+kind: rest
+severity: breaking
+effective: '2026-12-21'
+summary: From its launch on December 21, 2026, Claude Opus 5.6 returns a 400 for thinking type disabled, between_tools or manual budget_tokens, for tool_choice any or tool, and for computer_20251124 or computer_20250124 (Amazon Bedrock included); it accepts only text_editor_20250728, and a batch request above 128,000 max_tokens fails even with the output-300k header
+detail: 'On claude-opus-5-6, thinking {"type": "disabled"} returns a 400 ("thinking.type.disabled" is not supported for this model); {"type": "between_tools"}, which turns off up-front thinking on Claude Sonnet 5.5, returns a 400; and {"type": "enabled", "budget_tokens": N} returns a 400 ("thinking.type.enabled" is not supported for this model). Omit thinking or set it to {"type": "adaptive"}; adaptive thinking is on either way. tool_choice {"type": "any"} or {"type": "tool"} returns a 400, including on the token counting endpoint. Computer use works only through the computer_toolset_20260801 toolset: any earlier version, such as computer_20251124 or computer_20250124, returns a 400, and on Amazon Bedrock Opus 5.6 rejects computer_20251124, which Claude Opus 5.5 accepts there. Opus 5.6 accepts only the text_editor_20250728 version of the text editor tool (name str_replace_based_edit_tool, no undo_edit). Which of these apply depends on the model you move from; the what''s-new page says Opus 5.6 accepts the same thinking, effort and tool choice settings as Claude Opus 5.5. Not matched by a signature: a batch request with max_tokens above 128,000 returns an error, even with the output-300k-2026-03-24 beta header (the header has no effect on Opus 5.6); conversations need to be append-only, and when you send a thinking block back the API checks that the system prompt, tools and earlier messages haven''t changed; a request that fails this prefix check returns a "bound to a different conversation" 400 by default (on Opus 5.5 the same request might return no error); leaving an empty thinking block out of the history or a change in an MCP server''s tool list can fail it. With display "summarized", each thinking block''s summary arrives after the reasoning in that block ends (Opus 5.5 streams it during the reasoning), with no error; the API sends an empty thinking_delta event about once a second while the model thinks.'
+signatures:
+- computer_20251124
+- computer_20250124
+- text_editor_20250124
+- '"type": "between_tools"'
+- '"type":"between_tools"'
+- '''type'': ''between_tools'''
+- 'type: "between_tools"'
+- 'type: ''between_tools'''
+- 'type: :between_tools'
+- '''type'' => ''between_tools'''
+- '{type: between_tools}'
+- ThinkingConfigParam::between_tools
+- ThinkingConfigBetweenTools
+- ThinkingConfigBetweenToolsParam
+- ThinkingConfigDisabled
+- ThinkingConfigDisabledParam
+- ThinkingConfigParam::disabled
+- '"type": "disabled"'
+- '"type":"disabled"'
+- '''type'': ''disabled'''
+- 'type: "disabled"'
+- 'type: ''disabled'''
+- 'type: :disabled'
+- '''type'' => ''disabled'''
+- '{type: disabled}'
+- ToolChoiceAny
+- ToolChoiceAnyParam
+- ToolChoiceTool
+- ToolChoiceToolParam
+- ToolChoiceParamOfTool
+- ToolChoice::tool
+- '"type": "any"'
+- '"type":"any"'
+- '''type'': ''any'''
+- 'type: "any"'
+- 'type: ''any'''
+- 'type: :any'
+- '''type'' => ''any'''
+- '"type": "tool"'
+- '"type":"tool"'
+- '''type'': ''tool'''
+- 'type: "tool"'
+- 'type: ''tool'''
+- 'type: :tool'
+- '''type'' => ''tool'''
+- budget_tokens
+- budgetTokens
+- ThinkingConfigEnabled
+- ThinkingConfigEnabledParam
+- ThinkingConfigParamOfEnabled
+- ThinkingConfigParam::enabled
+- enabledThinking
+context:
+- claude-opus-5-6
+- ClaudeOpus5_6
+- CLAUDE_OPUS_5_6
+source_url: https://platform.claude.com/docs/en/models/opus-5-6/migration-guide.md
+verified: true
+verified_by: claude
+verified_on: "2026-12-23"
+evidence:
+- 'Thinking can’t be disabled'
+- 'Thinking budgets return an error'
+- 'tool_choice: type "tool" and "any" are not supported for this model.'
+- 'such as `computer_20251124` or `computer_20250124`, returns a 400 error'
+- url: https://platform.claude.com/docs/en/models/opus-5-6/overview.md
+  text: Released December 21, 2026.
+fix_hint: 'Before moving a request to claude-opus-5-6: omit thinking or set {"type": "adaptive"} in place of "disabled", "between_tools" or {"type": "enabled", "budget_tokens": N}, and control thinking with output_config.effort (start at medium and test several levels; use a lower level where you disabled thinking to save tokens); replace tool_choice any/tool with auto (the default), say in the prompt when the tool applies, use strict tool use or structured outputs if you need schema-matching input, and handle a response with no tool_use block; move computer use to {"type": "computer_toolset_20260801"} with no name or display dimensions, drop the earlier beta header and update the agent loop (handle every tool_use block, read the action from name, echo toolset_name); declare the text editor as {"type": "text_editor_20250728", "name": "str_replace_based_edit_tool"} and remove undo_edit; keep batch max_tokens at 128,000 or fewer. Also keep earlier turns unchanged and send thinking blocks back as received.'

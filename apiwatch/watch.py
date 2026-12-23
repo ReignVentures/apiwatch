@@ -14,7 +14,7 @@ import html
 import json
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 from urllib.parse import urljoin
@@ -27,7 +27,7 @@ from .models import ChangeRecord, load_records
 SOURCES: dict[str, tuple[str, str, str]] = {
     "anthropic": ("Anthropic", "https://platform.claude.com/docs/en/release-notes/overview.md", "doc"),
     "openai": ("OpenAI", "https://developers.openai.com/api/docs/changelog.md", "doc"),
-    "google": ("Google", "https://ai.google.dev/gemini-api/docs/changelog.md.txt", "doc"),
+    "google": ("Google", "https://aistudio.google.com/docs/changelog.md", "doc"),
     "xai": ("xAI", "https://docs.x.ai/developers/release-notes", "doc"),
     "notion": ("Notion", "https://developers.notion.com/page/changelog.md", "doc"),
     "atlassian-rovo-mcp": ("Atlassian Rovo MCP", "https://developer.atlassian.com/cloud/rovo-mcp/changelog/", "doc"),
@@ -46,10 +46,27 @@ ALWAYS = {"mcp-spec"}
 # identifiers like remove_issue_reaction or redirect_to_url don't count.
 STRONG = re.compile(r"(?i)\b(?:(?<!non-)breaking|(?<!not )deprecat[a-z]*|remov(?:ed|es|al|ing)|retir[a-z]*|"
                     r"renam[a-z]*|sunset[a-z]*|no longer|end[- ]of[- ]life|shut(?:ting)? ?down|discontinu[a-z]*|"
-                    r"will default|default[a-z]* (?:will )?change[a-z]*|will be served by)\b(?!_)")
+                    r"will default|default[a-z]* (?:will )?change[a-z]*|will be served by|"
+                    r"(?:can|will|may|might) (?:now )?break(?!\s+(?:down|up|ties|it down|(?:[a-z]+\s+){0,3}into)\b))\b(?!_)")
 WEAK = re.compile(r"(?i)\b(?:remove|migrat[a-z]*|redirect[a-z]*|replaced by|now requires?|defaults? to|"
                   # silent changes read like "previously returned X; now drops Y instead of failing"
                   r"drop(?:s|ped)?|instead of|previously|now returns?)\b(?!_)")
+
+
+# A new model is always a lead, however its entry is worded: launches often break code written for the model before
+# it (the Opus 5.6 launch on 2026-12-21 had no strong word). An id or a "Grok 4.6" style name both count.
+LAUNCH = re.compile(r"(?i)\b(?:launch(?:ed|ing|es)|releas(?:ed|ing|es)|introduc(?:ed|ing|es)|generally available|"
+                    r"(?:now|is) available|new models?)\b")
+_FAMILY = "claude|gpt|gemini|grok|lyria|veo|imagen|gemma|sora|codex|whisper|dall-e|chatgpt"
+MODEL_ID = re.compile(rf"(?i)(?<![\w/.-])(?:(?:{_FAMILY})-(?!api\b|cli\b|sdk\b|app\b)[a-z0-9][\w.-]*|o\d(?:-[a-z][\w-]*)?(?![\w-])|"
+                      rf"(?:{_FAMILY})(?: [a-z]+)? \d+(?:\.\d+)*\b)")
+MODEL_VENDORS = {"anthropic", "openai", "google", "xai"}
+
+# A changelog whose newest entry is older than this has probably changed layout, not gone quiet
+# (OpenAI once went 41 days without an entry). Losing only the newest dates shows up sooner, as undated entries.
+STALE_DAYS = {"anthropic": 45, "openai": 45, "google": 45, "notion": 45, "twilio": 45}
+STALE_DEFAULT = 60
+MAX_UNDATED = 1      # flagged entries with no date that a dated page may have (OpenAI's intro mentions deprecations)
 
 
 _MONTHS = "january february march april may june july august september october november december".split()
@@ -103,6 +120,8 @@ def to_markdown(text: str) -> str:
     # MDX changelogs: <Update label="September 2, 2026"> … </Update>
     text = re.sub(r'<Update\b[^>]*\blabel="([^"]+)"[^>]*>', r"\n# \1\n", text)   # a level above the entry's own headings
     text = re.sub(r"</?Update\b[^>]*>", "", text)
+    # heading anchors (Google since 2026-12): "## December 15, 2026 {#12-15-2026}" is a date heading too
+    text = re.sub(r"(?m)^(#{1,6}[^\n]{0,500}?)[ \t]*\{#[^}\n]{0,200}\}[ \t]*$", r"\1", text)
     # Markdoc tags (Google's docs since 2026-11): "## November 6, 2026  {% id="11-06-2026" %}" is still a date
     # heading. A {% table %} block's "* cell" rows would each read as a change, so the block becomes one indented
     # line of its cells, which joins the bullet or prose around it; other tags ({% callout %}) are layout, not text
@@ -168,13 +187,16 @@ def _abs(url: str, base: str) -> str:
     return urljoin(base, url)
 
 
-def parse_doc(text: str, source: str, vendor: str, url: str, today: date) -> list[Entry]:
+def parse_doc(text: str, source: str, vendor: str, url: str, today: date,
+              dropped: list[Entry] | None = None) -> list[Entry]:
+    """`dropped` collects the undated entries left out of a dated changelog, so health() can look at them."""
     lines = to_markdown(text).splitlines()
     heads = []
     for i, l in enumerate(lines):
         if m := _HEAD.match(l):
             heads.append((i, len(m.group(1)), m.group(2).rstrip("#").strip()))
     out: list[Entry] = []
+    above, above_level = "", 0                       # the last date line printed above a heading, and that heading's level
     ctx: dict[int, tuple[str, int | None]] = {}      # level -> (date, year) of the open heading
     for n, (i, level, h) in enumerate(heads):
         ctx = {k: v for k, v in ctx.items() if k < level}
@@ -184,11 +206,23 @@ def parse_doc(text: str, source: str, vendor: str, url: str, today: date) -> lis
         if not d:
             d = pdate
         if not d:                                   # a date line just above the heading (Twilio's index)
-            prev = [l for l in lines[max(0, i - 30):i] if l.strip()][-3:]
+            start = max(heads[n - 1][0] + 1 if n else 0, i - 30)      # not one that belongs to the heading before
+            prev = [l for l in lines[start:i] if l.strip()][-3:]
             d = next((x for x in map(_line_date, reversed(prev)) if x), "")
+            if d:
+                above, above_level = d, level
+            elif level == above_level:              # one date line over several headings (Notion) dates them all
+                d = above
+        if level < above_level or is_date:
+            above, above_level = "", 0
         ctx[level] = (d, y or pyear)
         end = heads[n + 1][0] if n + 1 < len(heads) else len(lines)
         body = lines[i + 1:end]
+        # a date line printed above an undated heading (Notion, Twilio) dates that entry, so it isn't this one's text
+        if (n + 1 < len(heads) and not _heading_date(heads[n + 1][2], y or pyear, today)[0]
+                and not any(v[0] for k, v in ctx.items() if k < heads[n + 1][1])):
+            while body and (not body[-1].strip() or _line_date(body[-1])):
+                body = body[:-1]
         if not "".join(body).strip():
             continue
         head_link = _LINK.search(h)
@@ -199,6 +233,8 @@ def parse_doc(text: str, source: str, vendor: str, url: str, today: date) -> lis
         link = _abs((head_link or body_link).group(2), url) if (head_link or body_link) else url
         out += _entries_in_section(body, source, vendor, d, None if is_date else _plain(h), h, link, url)
     if any(e.date for e in out):          # a dated changelog: undated bits are page chrome, not changes
+        if dropped is not None:
+            dropped += [e for e in out if not e.date]
         out = [e for e in out if e.date]
     return out
 
@@ -249,11 +285,16 @@ def parse_github(data: str, source: str, vendor: str) -> list[Entry]:
 
 # ---------- flagging and coverage ----------
 
+def _page(url: str) -> str:
+    """A URL without its fragment, with Google's two addresses for the same docs made one."""
+    return url.split("#")[0].replace("https://aistudio.google.com/docs/", "https://ai.google.dev/gemini-api/docs/")
+
+
 def annotate(entries: list[Entry], records: list[ChangeRecord], page_url: str = "") -> list[Entry]:
-    page = page_url.split("#")[0]
+    page = _page(page_url)
     cited: dict[str, int] = {}
     for r in records:
-        for u in {u.split("#")[0] for u in (r.source_url, *(u for u, _ in r.evidence_items()))}:
+        for u in {_page(u) for u in (r.source_url, *(u for u, _ in r.evidence_items()))}:
             cited[u] = cited.get(u, 0) + 1
     for e in entries:
         blob = f"{e.title}\n{e.text}"
@@ -262,14 +303,16 @@ def annotate(entries: list[Entry], records: list[ChangeRecord], page_url: str = 
         e.flags = sorted(strong | weak) if (strong or len(weak) >= 2) else []
         if e.source in ALWAYS and not e.flags:
             e.flags = ["new release"]
-        own = e.url.split("#")[0]
+        if e.source in MODEL_VENDORS and not e.flags and LAUNCH.search(blob) and MODEL_ID.search(blob):
+            e.flags = ["new model"]
+        own = _page(e.url)
         # the changelog page, or an index page many records cite (a deprecations table), says nothing about which entry
         own = "" if own == page or cited.get(own, 0) > 2 else own
         low = blob.lower()
         for r in records:
             if not (r.vendor == e.vendor or r.vendor.startswith(e.vendor) or e.vendor.startswith(r.vendor)):
                 continue
-            rurls = {u.split("#")[0] for u in (r.source_url, *(u for u, _ in r.evidence_items()))}
+            rurls = {_page(u) for u in (r.source_url, *(u for u, _ in r.evidence_items()))}
             ctx_ok = not r.context or context_matches(low, r.context)
             by_sig = ctx_ok and any(len(s) >= 6 and find_in_line(blob, s) >= 0
                                     and not any(find_in_line(blob, x) >= 0 and s in x for x in r.exclude)
@@ -281,11 +324,36 @@ def annotate(entries: list[Entry], records: list[ChangeRecord], page_url: str = 
 
 # ---------- run ----------
 
-def fetch_source(key: str, get: Callable[[str], str], today: date) -> list[Entry]:
+def fetch_source(key: str, get: Callable[[str], str], today: date, dropped: list[Entry] | None = None) -> list[Entry]:
     vendor, where, kind = SOURCES[key]
     if kind == "github":
         return parse_github(get(f"https://api.github.com/repos/{where}/releases?per_page=30"), key, vendor)
-    return parse_doc(get(where), key, vendor, where, today)
+    return parse_doc(get(where), key, vendor, where, today, dropped)
+
+
+def health(key: str, entries: list[Entry], today: date, dropped: list[Entry] = ()) -> str:
+    """What looks wrong with a parsed changelog, or "". Losing every date, or the newest entries, reads as silence
+    otherwise: Google's changelog lost all its dates for a week in December 2026 and nothing said so."""
+    if not entries:
+        return "parsed 0 entries (page layout changed?)"
+    dates = [e.date for e in entries if e.date]
+    if SOURCES[key][2] == "github":                # release dates come from the API; a quiet repo is just quiet
+        return ""
+    if not dates:
+        return f"none of {len(entries)} entries has a date (page layout changed?)"
+    lost = [e for e in dropped if e.flags]
+    if len(lost) > MAX_UNDATED:
+        return f"{len(lost)} flagged entries have no date and were left out, first: {lost[0].title[:80]!r} (page layout changed?)"
+    # a month-only date counts as the end of that month; a date after today is a typo or a notice, not the newest entry
+    past = [d for d in dates if d <= today.isoformat()[:len(d)]]
+    if not past:
+        return "every entry is dated after today (page layout changed?)"
+    top = max(past)
+    newest = date.fromisoformat(top) if len(top) == 10 else date.fromisoformat(top + "-28") + timedelta(days=3)
+    limit = STALE_DAYS.get(key, STALE_DEFAULT)
+    if (today - newest).days > limit:
+        return f"newest entry is dated {newest.isoformat()}, over {limit} days ago (page layout changed?)"
+    return ""
 
 
 def run(records_dir: Path, sources: list[str], seen_path: Path | None, since: str, today: date,
@@ -300,13 +368,18 @@ def run(records_dir: Path, sources: list[str], seen_path: Path | None, since: st
     leads, errors = [], []
     for key in sources:
         try:
-            entries = annotate(fetch_source(key, get, today), records, SOURCES[key][1])
+            dropped: list[Entry] = []
+            entries = annotate(fetch_source(key, get, today, dropped), records, SOURCES[key][1])
+            annotate(dropped, [])
         except Exception as e:                    # one broken changelog shouldn't stop the others
             errors.append(f"{key}: {type(e).__name__}: {e}")
             continue
-        if not entries:                           # a redesigned page parses to nothing: say so, don't go quiet
-            errors.append(f"{key}: parsed 0 entries (page layout changed?)")
-            continue
+        try:                                      # say so, don't go quiet; what did parse still counts
+            problem = health(key, entries, today, dropped)
+        except ValueError as e:                   # "2026-11-31"
+            problem = f"unreadable date: {e}"
+        if problem:
+            errors.append(f"{key}: {problem}")
         for e in entries:
             if e.key in seen or (e.date and e.date < since[:len(e.date)]):
                 continue

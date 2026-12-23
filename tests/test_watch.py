@@ -174,6 +174,26 @@ def test_cli_rejects_unknown_sources(tmp_path):
     assert main(["watch", "--source", "nope", "--records", str(tmp_path)]) == 2
 
 
+def test_heading_anchors_dont_hide_date_headings():
+    text = "# Release notes\n\n## December 15, 2026 {#12-15-2026}\n\n* `old-model` is deprecated.\n"
+    es = watch.parse_doc(text, "google", "Google", "https://aistudio.google.com/docs/changelog.md", date(2026, 12, 22))
+    assert [e.date for e in es] == ["2026-12-15"]
+
+
+def test_the_next_entrys_date_line_is_not_this_entrys_text():
+    text = ("**December 15, 2026**\n\n### First\n\nA tool was removed.\n\n"
+            "**December 14, 2026**\n\n### Second\n\nA field was renamed.\n")
+    es = watch.parse_doc(text, "notion", "Notion", "https://developers.notion.com/page/changelog.md", date(2026, 12, 22))
+    assert [e.date for e in es] == ["2026-12-15", "2026-12-14"]
+    assert "December 14" not in es[0].text
+
+
+def test_a_date_that_ends_an_entry_under_a_dated_section_is_kept():
+    text = "## December 15, 2026\n\n### A\n\nThe old model shuts down on:\n\nJanuary 5, 2027\n\n### B\n\nUse the new one.\n"
+    es = watch.parse_doc(text, "s", "V", "https://example.com/changelog", date(2026, 12, 22))
+    assert "January 5, 2027" in es[0].text
+
+
 def test_flag_rules():
     def flags(text):
         return watch.annotate([watch.Entry("s", "V", "2026-09-01", "t", "", text)], [])[0].flags
@@ -181,6 +201,9 @@ def test_flag_rules():
     assert flags("See the migration guide for the new model") == []                     # one weak word
     assert flags("previously returned an error; now drops the filter instead of failing") != []
     assert "will default" in flags("The list endpoint will default to in-progress conferences")
+    assert "can break" in flags("Code written for the old model can break on the new one")
+    assert flags("You can break down usage by workspace") == []
+    assert flags("We can break long jobs into chunks") == [] and flags("Audio may break up") == []
     assert flags("Non-breaking change") == [] and flags("Breaking change") == ["breaking"]
 
 
@@ -251,6 +274,50 @@ def test_run_reports_unparseable_sources_and_bad_since(tmp_path):
     assert errs == ["notion: parsed 0 entries (page layout changed?)"]
     with pytest.raises(ValueError):
         watch.run(tmp_path / "recs", ["notion"], None, "2026-9-1", TODAY, lambda u: "")
+
+
+def test_a_changelog_that_loses_its_dates_or_goes_stale_is_an_error(tmp_path):
+    (tmp_path / "recs").mkdir()
+    run = lambda text, today: watch.run(tmp_path / "recs", ["google"], None, "2026-09-01", today, lambda u: text)   # noqa: E731
+    leads, errs = run("# Notes\n\n## Fifteenth of December\n\n* `old-model` is deprecated.\n", date(2026, 12, 22))
+    assert "none of 1 entries has a date" in errs[0] and len(leads) == 1       # the lead still counts
+    dated = "# Notes\n\n## December 1, 2026\n\n* `old-model` is deprecated.\n"
+    assert run(dated, date(2027, 1, 15))[1] == []
+    assert "newest entry is dated 2026-12-01" in run(dated, date(2027, 1, 16))[1][0]
+    future = dated + "\n## March 1, 2028\n\n* `x` is deprecated.\n"            # a future date can't hide staleness
+    assert "newest entry is dated 2026-12-01" in run(future, date(2027, 1, 16))[1][0]
+    # only the newest headings lose their dates: the older ones still parse, so the undated ones are the sign
+    partly = "# Notes\n\n## The 20th\n\n* `a` is deprecated.\n\n## The 19th\n\n* `b` is deprecated.\n\n" + dated[9:]
+    leads, errs = run(partly, date(2026, 12, 22))
+    assert "2 flagged entries have no date" in errs[0] and len(leads) == 1
+    bad = "# Notes\n\n## 2026\n\n### Nov 31\n\n* `old-model` is deprecated.\n"
+    leads, errs = run(bad, date(2026, 12, 22))
+    assert len(errs) == 1 and len(leads) == 1                  # one bad date doesn't stop the run
+
+
+def test_one_date_line_over_several_headings_dates_them_all():
+    text = ("# Changelog\n\n**December 15, 2026**\n\n### One\n\nFirst.\n\n### Two\n\n`b` is no longer accepted.\n\n"
+            "**December 4, 2026**\n\n### Three\n\nThird.\n\n## Footer\n\nAbout us.\n\n### Links\n\nHome.\n")
+    es = watch.parse_doc(text, "notion", "Notion", "https://developers.notion.com/page/changelog.md", date(2026, 12, 22))
+    assert [(e.title, e.date) for e in es] == [("One", "2026-12-15"), ("Two", "2026-12-15"), ("Three", "2026-12-04")]
+
+
+def test_month_only_dates_count_to_the_end_of_the_month():
+    e = watch.Entry("xai", "xAI", "2026-12", "t", "", "x")
+    assert watch.health("xai", [e], date(2027, 1, 20)) == ""
+
+
+def test_a_new_model_is_a_lead_however_it_is_worded():
+    def flags(source, text):
+        return watch.annotate([watch.Entry(source, "V", "2026-12-21", text[:140], "", text)], [])[0].flags
+    assert flags("anthropic", "We\u2019ve launched Claude Opus 5.6 ( claude-opus-5-6 ), built for agentic coding.") == ["new model"]
+    assert flags("google", "Gemini Helium ( gemini-helium ) generally available (GA)") == ["new model"]
+    assert flags("anthropic", "We\u2019ve launched images from MCP tools in beta for the MCP connector.") == []
+    assert flags("google", "Lyria 4 ( lyria-4 ) generally available (GA)") == ["new model"]
+    assert flags("xai", "Grok 4.6 is now available on the xAI API.") == ["new model"]
+    assert flags("openai", "Released o3-pro, a version of the o3 reasoning model.") == ["new model"]
+    assert flags("google", "Released the Gemini API CLI ( gemini-api ), a stateless tool.") == []
+    assert flags("stripe", "Released support for gpt-6-luna in the assistant") == []
 
 
 def test_markdoc_tags_dont_hide_date_headings():

@@ -1,0 +1,33 @@
+# Draft written 2026-12-23 by an author agent from a changelog lead (apiwatch watch): GitHub issue #118 (release notes, November 9, 2026 entry). Independent review 2026-12-23 (docs/REVIEW.md): pass; all claims checked against the release notes (Nov 9, 2026), whats-new-fable-5-2.md and migration-guide.md.
+# Sources (primary only): release notes overview.md (November 9, 2026 entry), the Fable 5.2 what's-new page and the Fable 5.2 / Mythos 5.2 migration guide (both .md, fetched 2026-12-23).
+# Bites only when code moves to claude-fable-5-2 or claude-mythos-5-2, so the signature is gated on the new model id being in the same file (context). SDK constant forms ClaudeFable5_2 (C#, Rust; Go ModelClaudeFable5_2) and CLAUDE_FABLE_5_2 (Java, PHP, Ruby) are on the what's-new page; no page shows SDK constants for Mythos 5.2, so only its string id is used.
+# Covered (one of the four breaking changes): computer_20251124 in tools returns a 400 everywhere except Amazon Bedrock.
+# Not covered (no honest signature), in detail only: the prefix check 400 (edits to system/tools/earlier messages are code behaviour, not an identifier); thinking blocks dropped on a model switch (no error, depends on routing); advisor pairings (the rejected advisors are any other model id, e.g. claude-fable-5-1 or claude-opus-5-5, which would match every router or fallback file that also names claude-fable-5-2; the advisor tool type isn't on these pages, and gating it would also flag correct claude-fable-5-2 advisors).
+# Overlap: computer_20251124 is also a signature of anthropic-2026-09-28-sonnet-5-5-rejected-request-shapes (context claude-sonnet-5-5). Listed in tests/test_records.py _MODEL_SHAPES (same identifier, context scoped to different model ids).
+# Known false positives: Amazon Bedrock still accepts computer_20251124 on both models (global./us.anthropic.claude-fable-5-2 and -mythos-5-2 contain the context id); a file that names claude-fable-5-2 or claude-mythos-5-2 but sends computer_20251124 to another model (e.g. a router that also targets Claude Fable 5.1, which accepts it).
+id: anthropic-2026-11-09-fable-5-2-mythos-5-2-rejected-request-shapes
+vendor: Anthropic
+surface: Messages API on claude-fable-5-2 and claude-mythos-5-2 — computer_20251124 tool (every platform except Amazon Bedrock), advisor tool pairings, prefix check, thinking blocks on a model switch
+kind: rest
+severity: breaking
+effective: '2026-11-09'
+summary: From their launch on November 9, 2026, Claude Fable 5.2 and Claude Mythos 5.2 return a 400 for a computer_20251124 tool everywhere except Amazon Bedrock, for any advisor other than Fable 5.2 or Mythos 5.2, and for a failed prefix check with prefix_mismatch_behavior unset; a switch to most other models drops their thinking blocks without an error
+detail: 'The release notes list four changes from Claude Fable 5.1 that can break code on claude-fable-5-2 and claude-mythos-5-2. (1) A tools entry of type computer_20251124 returns a 400 invalid_request_error on every platform except Amazon Bedrock; both models support computer use through the computer_toolset_20260801 toolset. On Amazon Bedrock both models accept the earlier tool: with the InvokeModel API, send computer-use-2025-11-24 in the anthropic_beta array of the request body. (2) With the advisor tool (beta), a Claude Fable 5.2 or Claude Mythos 5.2 executor accepts only Claude Fable 5.2 or Claude Mythos 5.2 as its advisor; any other advisor, including Claude Fable 5.1 and Claude Mythos 5.1, returns a 400 invalid_request_error. (3) With prefix_mismatch_behavior unset, a request that fails the prefix check gets a 400 error on every account. A prefix check fails if you change system, tools, or earlier messages mid-conversation and then send thinking blocks back; the error message says "The block is bound to a different conversation". Retrying the same request body doesn''t clear it. (4) Most models can''t read Claude Fable 5.2''s thinking blocks, so a switch back to Claude Fable 5.1 drops them without an error: the request succeeds, the dropped blocks aren''t billed, and the turns after the switch run without that reasoning, which can raise cost and latency on the first turn after the switch. A switch between Claude Fable 5.2 and Claude Mythos 5.2 keeps the reasoning.'
+signatures:
+- computer_20251124
+context:
+- claude-fable-5-2
+- claude-mythos-5-2
+- ClaudeFable5_2
+- CLAUDE_FABLE_5_2
+source_url: https://platform.claude.com/docs/en/release-notes/overview.md
+verified: true
+verified_by: claude
+verified_on: "2026-12-23"
+evidence:
+- 'Claude Fable 5.2** (`claude-fable-5-2`) and **Claude Mythos 5.2** (`claude-mythos-5-2`)'
+- November 9, 2026
+- 'The earlier `computer_20251124` tool returns a 400 error everywhere except Amazon Bedrock'
+- 'accept only Claude Fable 5.2 or Claude Mythos 5.2 as the advisor'
+- gets a 400 error on every account
+fix_hint: 'Before moving a request to claude-fable-5-2 or claude-mythos-5-2: replace a computer_20251124 tool with the computer_toolset_20260801 toolset (drop the beta header and send the entry with no name or display dimensions), then update your agent loop for the toolset (on Amazon Bedrock the earlier tool also works); set the advisor tool''s model to claude-fable-5-2 or claude-mythos-5-2, in new conversations, since changing it is an edit to tools; if your code builds the messages array itself, run the migration guide''s prefix check test and keep history append-only (prefix_mismatch_behavior "drop_block" with the thinking-binding-controls-2026-08-01 beta header is a stopgap, not a long-term setting); and if a router or fallback moves conversations off these models, expect the turns after the switch to run without their thinking blocks.'

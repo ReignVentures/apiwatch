@@ -1,0 +1,87 @@
+# Draft (author agent, 2026-12-23), reviewed 2026-12-23 (see the review line below). Written only from the primary sources' Markdown twins: Sonnet 5.6 migration guide (source_url), what's new in Sonnet 5.6, Sonnet 5.6 overview, release notes (December 21, 2026 entry) and the preserved-thinking prefix-checks page.
+# Lead: GitHub issue #117 (changelog lead) and #123 (Claude Sonnet 5.6 launch). Bites only when code moves to claude-sonnet-5-6, so every signature is gated on the new model id being in the same file (context).
+# Covered (request shapes the migration guide's "Breaking changes" section says return a 400 on claude-sonnet-5-6): thinking {"type": "disabled"} and {"type": "between_tools"} (Sonnet 5.5's thinking-off setting); manual budgets (budget_tokens); forced tool_choice any/tool (also on token counting); computer_20251124 and computer_20250124 ("every earlier tool version"; only computer_20251124 is named on the 5.6 pages).
+# Explained in detail without a signature: the prefix check on edited history (no code shape to grep), Google Cloud (Google managed) regional endpoints, thinking summaries arriving after the reasoning ends.
+# Not covered (no honest signature, or another record owns it): advisor restrictions (the rejected advisor named on the pages is Claude Sonnet 5.5, whose id is in every migrating file); MCP server names with unsupported characters; nonstandard schema keywords such as nullable (generic word); prefill; the output-300k-2026-03-24 batch header (errored batch results, not a 400); fine-grained-tool-streaming-2025-05-14 with the toolset; text_editor/code_execution versions (the guide shows those only for Claude Sonnet 4); temperature/top_p/top_k (400 on Sonnet 5.6 even at default values, but the strings are owned by anthropic-2026-10-21-api-version-messages-request-changes and anthropic-2026-08-20-python-sdk-v1-removals).
+# SDK type names (ThinkingConfigDisabled, ThinkingConfigDisabledParam, ThinkingConfigBetweenTools, ThinkingConfigBetweenToolsParam, ThinkingConfigEnabled, ThinkingConfigParamOfEnabled, ThinkingConfigParam::disabled/between_tools/enabled, ToolChoiceTool, ToolChoiceParamOfTool, ToolChoice::tool) are in the migration guide's code samples; ToolChoiceAny / ToolChoiceAnyParam / ToolChoiceToolParam / ThinkingConfigEnabledParam / budgetTokens / enabledThinking carried over from the Sonnet 5.5 record (SDK type names, not on these pages).
+# Context: claude-sonnet-5-6 (also inside global.anthropic.claude-sonnet-5-6), ClaudeSonnet5_6 (C# Model.ClaudeSonnet5_6, Go anthropic.ModelClaudeSonnet5_6) and CLAUDE_SONNET_5_6 (Java, PHP, Ruby), all shown in the migration guide. None of them matches claude-sonnet-5 or claude-sonnet-5-5 files.
+# Raw request forms are matched with the spacing the docs use (JSON/Python '"type": "x"', TypeScript 'type: "x"', PHP "'type' => 'x'"); other spacings are missed.
+# Overlap: most signatures are the same parameter shapes as anthropic-2026-09-28-sonnet-5-5-rejected-request-shapes (scoped by context to Sonnet 5.5 vs Sonnet 5.6 files). In tests/test_records.py _MODEL_SHAPES (same request shapes as the other per-model records, kept apart by context).
+# Known false positives: a file that names claude-sonnet-5-6 but sends these shapes to another model (the migration guide itself suggests claude-sonnet-5-5 and claude-sonnet-5 as fallback models, so fallback code mixes ids); bare between_tools / budget_tokens in non-request code of such a file.
+# Independent review 2026-12-23: fix (bare between_tools replaced by the request forms the guide's samples use, since the bare word hit prose and unrelated identifiers; added the CLI '{type: disabled}' form), applied.
+id: anthropic-2026-12-21-sonnet-5-6-rejected-request-shapes
+vendor: Anthropic
+surface: Messages API on claude-sonnet-5-6 — thinking disabled or between_tools, budget_tokens, forced tool_choice (any/tool), computer_20251124 and earlier computer use tool versions
+kind: rest
+severity: breaking
+effective: '2026-12-21'
+summary: From its launch on December 21, 2026, Claude Sonnet 5.6 returns a 400 for a request that turns thinking off ("disabled", or Sonnet 5.5's "between_tools"), sets a thinking budget (budget_tokens), forces a tool (tool_choice any or tool), or uses a computer use tool version earlier than the computer_toolset_20260801 toolset, such as computer_20251124
+detail: 'Claude Sonnet 5.6 accepts only adaptive thinking. A request that turns thinking off returns a 400 invalid_request_error: thinking {"type": "between_tools"} (the setting that turns thinking off on Claude Sonnet 5.5) gets "thinking.type.between_tools" is not supported for this model, and {"type": "disabled"} gets "thinking.type.disabled" is not supported for this model. A request that omits thinking runs with thinking. thinking {"type": "enabled", "budget_tokens": N} returns a 400. A tool_choice of type any or tool returns a 400 ("tool_choice: type "tool" and "any" are not supported for this model."), including on the token counting endpoint; use auto or none. Computer use works only through the computer_toolset_20260801 toolset, and every earlier tool version returns a 400; this also affects Amazon Bedrock, where Claude Sonnet 5.5 accepts computer_20251124. Without a signature: when you send a thinking block back, the API checks that the system prompt, the tools and every earlier message are unchanged, and on Claude Sonnet 5.6 a request that fails this prefix check returns a "bound to a different conversation" 400 by default (the same request might succeed on Claude Sonnet 5.5; leaving an empty thinking block out of the history, or a change in an MCP server''s tool list, can fail the check). On Claude Models on Google Cloud (Google managed), regional endpoints don''t serve Claude Sonnet 5.6; use a global or multi-region endpoint. With display "summarized", Claude Sonnet 5.5 streams each thinking summary during the reasoning, while Claude Sonnet 5.6 returns each summary after the reasoning ends (the rest of the response still streams), so a client that shows summaries live needs another progress indicator.'
+signatures:
+- computer_20251124
+- computer_20250124
+- ThinkingConfigDisabled
+- ThinkingConfigDisabledParam
+- ThinkingConfigParam::disabled
+- '"type": "disabled"'
+- '"type":"disabled"'
+- '''type'': ''disabled'''
+- 'type: "disabled"'
+- 'type: ''disabled'''
+- 'type: :disabled'
+- '''type'' => ''disabled'''
+- '"type": "between_tools"'
+- '"type":"between_tools"'
+- '''type'': ''between_tools'''
+- 'type: "between_tools"'
+- 'type: ''between_tools'''
+- 'type: :between_tools'
+- '''type'' => ''between_tools'''
+- '{type: between_tools}'
+- ThinkingConfigParam::between_tools
+- '{type: disabled}'
+- ThinkingConfigBetweenTools
+- ThinkingConfigBetweenToolsParam
+- ToolChoiceAny
+- ToolChoiceAnyParam
+- ToolChoiceTool
+- ToolChoiceToolParam
+- ToolChoiceParamOfTool
+- ToolChoice::tool
+- '"type": "any"'
+- '"type":"any"'
+- '''type'': ''any'''
+- 'type: "any"'
+- 'type: ''any'''
+- 'type: :any'
+- '''type'' => ''any'''
+- '"type": "tool"'
+- '"type":"tool"'
+- '''type'': ''tool'''
+- 'type: "tool"'
+- 'type: ''tool'''
+- 'type: :tool'
+- '''type'' => ''tool'''
+- budget_tokens
+- budgetTokens
+- ThinkingConfigEnabled
+- ThinkingConfigEnabledParam
+- ThinkingConfigParamOfEnabled
+- ThinkingConfigParam::enabled
+- enabledThinking
+context:
+- claude-sonnet-5-6
+- ClaudeSonnet5_6
+- CLAUDE_SONNET_5_6
+source_url: https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide.md
+verified: true
+verified_by: claude
+verified_on: "2026-12-23"
+evidence:
+- A request that turns thinking off returns a 400
+- 'rejects `thinking: {"type": "enabled", "budget_tokens": N}` with a 400 error'
+- 'tool_choice: type "tool" and "any" are not supported for this model.'
+- returns a 400 error for every earlier tool version
+- url: https://platform.claude.com/docs/en/models/sonnet-5-6/overview.md
+  text: Released December 21, 2026.
+fix_hint: 'Before moving a request to claude-sonnet-5-6: replace thinking {"type": "disabled"} or {"type": "between_tools"} with {"type": "adaptive"} (or omit thinking), start at low effort (output_config.effort), raise max_tokens and handle thinking blocks in responses; replace {"type": "enabled", "budget_tokens": N} with adaptive thinking and an effort level (test two or three levels, starting at medium); replace tool_choice any/tool with {"type": "auto"}, say in the prompt when to use the tool and handle answers without a tool call (mark the tool strict: true with additionalProperties: false on every object if you need inputs that match the schema); move computer use to the computer_toolset_20260801 toolset, remove the tool''s beta header and any fine-grained-tool-streaming-2025-05-14 header, and update the agent loop. Keep conversations append-only (or, if an edit can''t be avoided, send the thinking-binding-controls-2026-08-01 beta header with prefix_mismatch_behavior "drop_block" as a stopgap), and on Google Cloud (Google managed) use a global or multi-region endpoint.'

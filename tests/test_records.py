@@ -25,10 +25,22 @@ SAME_SURFACE = {
     # dataSources.query: query pagination cap vs the 2026-12-01 title-only default, two changes on the same call.
     ("notion-2026-11-30-list-pages-title-only", "notion-2026-04-20-query-pagination-cap"),
     ("notion-2026-04-20-query-pagination-cap", "notion-2026-11-30-list-pages-title-only"),
+    # Retrieve a page as markdown: markdown_version v1 deprecation vs the 2026-10-26 hiding of pending suggested edits.
+    ("notion-2026-10-26-page-markdown-hides-suggested-edits", "notion-2026-10-30-enhanced-markdown-v1-deprecated"),
+    ("notion-2026-10-30-enhanced-markdown-v1-deprecated", "notion-2026-10-26-page-markdown-hides-suggested-edits"),
     # OpenAI SDK majors drop the same retired chat-model constant names; files scopes are disjoint (*.rb vs *.java/*.kt).
     ("openai-2026-11-21-ruby-sdk-v1-removals", "openai-2026-12-06-java-sdk-v5-removals"),
     ("openai-2026-12-06-java-sdk-v5-removals", "openai-2026-11-21-ruby-sdk-v1-removals"),
 }
+# Per-model rejected request shapes (thinking off, budgets, forced tool_choice, old computer tools): the same request
+# parameters, each record scoped by context to its own model id.
+_MODEL_SHAPES = (
+    "anthropic-2026-09-28-sonnet-5-5-rejected-request-shapes",
+    "anthropic-2026-11-09-fable-5-2-mythos-5-2-rejected-request-shapes",
+    "anthropic-2026-12-21-opus-5-6-rejected-request-shapes",
+    "anthropic-2026-12-21-sonnet-5-6-rejected-request-shapes",
+)
+SAME_SURFACE |= {(a, b) for a in _MODEL_SHAPES for b in _MODEL_SHAPES if a != b}
 
 
 def test_file_names_match_ids_and_ids_are_unique():

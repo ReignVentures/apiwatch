@@ -1,0 +1,45 @@
+# Authored 2026-12-23 from lead #137 (Notion changelog, October 26, 2026, "Page markdown ignores pending suggested edits"),
+# from the primary sources only: the Notion changelog (https://developers.notion.com/page/changelog.md) and the Retrieve a
+# page as markdown reference (https://developers.notion.com/reference/retrieve-page-markdown.md: GET /v1/pages/{page_id}/markdown,
+# SDK call notion.pages.retrieveMarkdown).
+# Independent review 2026-12-23: fix (fix_hint corrected: notion-get-comments already existed and lists pending suggestions
+# with kind="suggested_edit" since Oct 27; evidence item added from the MCP comments tools reference; false-positive note
+# widened to the bare notion-fetch context group), applied.
+# Severity: silent. Calls succeed as before, but GET /v1/pages/{page_id}/markdown and notion-fetch no longer include text from
+# suggested edits nobody has accepted; code that read proposals out of page markdown (or treated them as page text) gets only
+# accepted content, with no error. The changelog gives no Notion-Version gate, so it applies on every version. Effective is the
+# changelog date (shipped on announcement).
+# Covered: the REST read (the /markdown path segment, written as `/v1/pages/${id}/markdown` in code, and retrieveMarkdown from
+# @notionhq/client) and the MCP tool notion-fetch. Update page markdown (PATCH, same /markdown path) and notion-update-page now
+# match old_str against the same view; that is stated in detail but notion-update-page is not a signature (an old_str that
+# targeted suggested text now misses, which since notion-2026-08-25-mcp-update-content-atomic fails the batch rather than
+# changing results silently).
+# Overlaps: notion-fetch is also a signature of notion-2026-10-05-mcp-fetch-unsigned-file-urls (vendor Notion MCP; both scoped,
+# so the cross-vendor rule in tests/test_records.py applies); /markdown and retrieveMarkdown are also signatures of
+# notion-2026-10-30-enhanced-markdown-v1-deprecated (same vendor), added as a SAME_SURFACE pair: two changes on the same call.
+# Known false positives: PATCH /v1/pages/{page_id}/markdown calls hit through /markdown (affected only via old_str matching);
+# any "/markdown" path (e.g. a "/markdown-it" import or an app's own "/docs/markdown" route) in a file that also mentions
+# notion-fetch, or notion together with /v1/pages/ or retrieveMarkdown; pages with no suggested edits are unaffected but
+# still reported. The OpenAI-client name `fetch` is left out as too generic.
+id: notion-2026-10-26-page-markdown-hides-suggested-edits
+vendor: Notion
+surface: Notion API GET /v1/pages/:page_id/markdown (Retrieve a page as markdown) and Notion MCP tool notion-fetch — pending suggested edits in page markdown
+kind: rest
+severity: silent
+effective: "2026-10-26"
+summary: Retrieve a page as markdown and notion-fetch now return only accepted page content; suggested edits nobody has accepted no longer show up as page text
+detail: Since October 26, 2026, Retrieve a page as markdown (GET /v1/pages/:page_id/markdown) and the notion-fetch MCP tool show only a page's accepted content, so text from pending suggested edits no longer appears in the markdown. Update a page's content as markdown and the notion-update-page MCP tool match old_str against that same view, so text copied from a retrieved page still matches, and an edit can't target a proposal as if it were page text. Code that read or relied on suggested text in fetched page markdown now gets only accepted content, with no error.
+signatures: ["notion-fetch", "retrieveMarkdown", "/markdown"]
+context: ["notion-fetch", ["notion", "retrieveMarkdown"], ["notion", "/v1/pages/"]]
+exclude: ["text/markdown"]
+source_url: "https://developers.notion.com/page/changelog"
+verified: true
+verified_by: claude
+verified_on: "2026-12-23"
+evidence:
+  - "Page markdown ignores pending suggested edits"
+  - "now show only accepted page content"
+  - "match old_str against that same view"
+  - "October 26, 2026"
+  - {url: "https://developers.notion.com/guides/mcp/tools-comments-reference.md", text: "Pending suggested edits are listed with `kind=\"suggested_edit\"`"}
+fix_hint: Don't expect pending suggested edits in page markdown from Retrieve a page as markdown or notion-fetch; treat that markdown as the accepted content. Build old_str values for updates from that same retrieved markdown, not from suggested text. To read pending suggestions in Notion MCP, list them with notion-get-comments (they appear with kind="suggested_edit"; since October 27, 2026) and pass each one's discussion:// URL to notion-get-suggested-edit; suggestions need a Business or Enterprise plan (suggested_edits_status is upgrade_required otherwise).
