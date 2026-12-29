@@ -1,0 +1,51 @@
+# Reviewed 2026-12-29 (night shift): an independent fresh reviewer agent checked every field against the primary pages below; verdict pass, no edits. Authored 2026-12-29 by an author agent from a changelog lead (apiwatch watch), primary sources
+# only (Markdown twins, fetched 2026-12-29; ai.google.dev redirects to aistudio.google.com/docs):
+# - Gemini API changelog, https://ai.google.dev/gemini-api/docs/changelog.md.txt (served as
+#   https://aistudio.google.com/docs/changelog.md), December 22, 2026 entry "Agent templates, stateful managed agents,
+#   and base_environment deprecation (effective January 15, 2027)".
+# - Custom agents page, https://ai.google.dev/gemini-api/docs/custom-agents.md.txt (served as
+#   https://aistudio.google.com/docs/custom-agents.md): the deprecation notice at the top, section "Migrating from
+#   base_environment" (warning + migration table), "Agent definition reference" table, and the template-create rules.
+# Severity: breaking. Google calls the field deprecated and dated its removal for January 15, 2027, 17 days after
+# authoring (REVIEW.md: a dated retirement within 180 days counts as breaking). The source does not describe the exact
+# failure after removal; the record says "removal", not a specific error.
+# kind: rest (a request field on POST /v1beta/agents, not a model or agent id).
+# Signature: base_environment only. It is the form on the pages: prose, REST, and the Python and JavaScript samples
+# on the page use snake_case agent fields (base_agent, agent_config, environment). Left out for the reviewer:
+# the Java/Go/C# SDK forms (baseEnvironment / BaseEnvironment) are not printed anywhere on these pages (only
+# environment/environmentId/EnvironmentID are), so they were not added from naming conventions.
+# Context: the Google GenAI SDK / endpoint words used by google-2026-07-21-sampling-parameters-deprecated, so a
+# base_environment field in unrelated code (CI, infra configs) is not a hit. Exclude: none; no other record signs
+# base_environment.
+id: google-2027-01-15-agent-base-environment-removed
+vendor: Google
+surface: Gemini API managed agents (v1beta), base_environment field on agents.create (POST /v1beta/agents)
+kind: rest
+severity: breaking
+effective: '2027-01-15'
+summary: Google deprecated the base_environment field on v1beta managed agents (POST /v1beta/agents) and scheduled its removal for January 15, 2027; migrate to environment or Agent templates.
+detail: Google's December 22, 2026 changelog says Agent.base_environment is now deprecated and scheduled for removal on January 15, 2027. Existing base_environment calls keep working unchanged during the transition window, but cannot be combined with environment or template on the same create call. The same entry released versioned Agent templates (/v1beta/agents/templates), PATCH /v1beta/agents/{id}, and persistent agent-owned environments (environment and environment_id on Agent). The custom agents page explains the behavior difference. Legacy base_environment forked a fresh sandbox on every interaction, while the new environment field binds one persistent sandbox to the agent across interactions. Google warns not to rename base_environment to environment in place when multiple end users invoke the same agent, because they would share the same filesystem. Creating an agent from a template while passing base_environment returns 400 INVALID_ARGUMENT.
+signatures:
+- base_environment
+context:
+- from google import genai
+- google.genai
+- '@google/genai'
+- google.generativeai
+- google.golang.org/genai
+- com.google.genai
+- generativelanguage.googleapis.com
+source_url: https://ai.google.dev/gemini-api/docs/changelog
+evidence:
+- Agent.base_environment is now deprecated and scheduled for removal on
+- January 15, 2027
+- url: https://ai.google.dev/gemini-api/docs/custom-agents.md.txt
+  text: Deprecated (removal January 15, 2027)
+- url: https://ai.google.dev/gemini-api/docs/custom-agents.md.txt
+  text: Replace base_environment with environment on agents.create
+- url: https://ai.google.dev/gemini-api/docs/custom-agents.md.txt
+  text: do not rename base_environment to environment in place
+fix_hint: 'Before January 15, 2027, remove base_environment from your agents.create calls, choosing the replacement by isolation model as Google''s "Migrating from base_environment" table describes. Single-user or internal agents: replace base_environment with environment on agents.create, read agent.environment_id, and omit environment on interactions.create to resume the persistent sandbox. Agents shared by multiple users or tenants: do not rename the field in place (users would share one filesystem); move the definition to agents.templates.create (with environment) and call agents.create(id=..., template="<id>@v1") once per user or tenant. Stateless runs that need a clean sandbox every turn: use an Agent template and pass environment="remote" on interactions.create, or pass inline system_instruction and an explicit inline environment on each interactions.create call. Do not pass base_environment together with environment or template on the same create call. Note that environment cannot be changed after create, and Google deletes on-demand environments after 7 days of inactivity.'
+verified: true
+verified_by: claude
+verified_on: '2026-12-29'
