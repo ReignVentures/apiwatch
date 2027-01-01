@@ -5,7 +5,9 @@
 # The release note names no replacement; the fix_hint uses the Models page, which says to use Grok 4.7 for code.
 # grok-build-latest is not a signature: the Grok 4.5 page lists it as an alias of grok-4.5, not of grok-build-0.1.
 # No exclude: token-aware matching does not hit grok-build-latest, grok-build, grok-build-0.10 or grok-build-0.2 with this signature (checked with attribute.scan).
-# Note: on 2026-11-22 the Models page pricing table and the /developers/models/grok-build-0.1 page still list grok-build-0.1.
+# Note: on 2026-11-22 the Models page pricing table and the /developers/models/grok-build-0.1 page still listed grok-build-0.1; by 2027-01-01 both were gone.
+# Repaired 2027-01-01 (night shift): the Models page evidence was reworded ("For text, reasoning, and code, use Grok 4.7"); fresh review: fix, applied
+# (Models page wording in detail, stale listing sentence replaced, fix_hint price comparison replaced with grok-4.7 prices since no primary page shows grok-build-0.1 pricing). check ok.
 id: xai-2026-11-19-grok-build-0-1-end-of-life
 vendor: xAI
 surface: coding model grok-build-0.1
@@ -13,15 +15,15 @@ kind: model
 severity: breaking
 effective: "2026-11-19"
 summary: grok-build-0.1 reached end of life on November 19, 2026 and is no longer served on the xAI API
-detail: "xAI's release notes (November entry) say grok-build-0.1 reached end of life on November 19, 2026 and is no longer served on the API. They do not say requests are routed to another model, and they do not describe the error returned. The entry names no replacement; xAI's Models page says to use Grok 4.7 for everything outside audio, image and video, including code. grok-build-latest is not affected by this entry: xAI's docs list it as an alias of grok-4.5. grok-code-fast-1, which has redirected to grok-build-0.1 since May 15, 2026, is covered by the May 15 retirement record. As of November 22, 2026, xAI's Models page pricing table and the grok-build-0.1 model page still list the model; the release note is the dated statement of end of life."
+detail: "xAI's release notes (November entry) say grok-build-0.1 reached end of life on November 19, 2026 and is no longer served on the API. They do not say requests are routed to another model, and they do not describe the error returned. The entry names no replacement; xAI's Models page says to use Grok 4.7 for text, reasoning, and code. grok-build-latest is not affected by this entry: xAI's docs list it as an alias of grok-4.5. grok-code-fast-1, which has redirected to grok-build-0.1 since May 15, 2026, is covered by the May 15 retirement record. xAI has since removed the model from the Models page pricing table, and its model page now redirects to the Models page."
 signatures: ["grok-build-0.1"]
 source_url: "https://docs.x.ai/developers/release-notes"
 verified: true
 verified_by: claude
-verified_on: "2026-11-22"
+verified_on: "2027-01-01"
 evidence:
   - "grok-build-0.1 end of life"
   - "reached end of life on November 19, 2026"
   - "is no longer served on the API"
-  - {url: "https://docs.x.ai/developers/models", text: "including code, use Grok 4.7"}
-fix_hint: "Change the model to a served model. xAI's Models page recommends grok-4.7 for code; it is priced higher than grok-build-0.1 was ($2 / $6 vs $1 / $2 per 1M input / output tokens below 200k prompt tokens), so check cost after switching. Don't switch to grok-build-latest expecting the same model: xAI lists it as an alias of grok-4.5."
+  - {url: "https://docs.x.ai/developers/models", text: "For text, reasoning, and code, use Grok 4.7"}
+fix_hint: "Change the model to a served model. xAI's Models page recommends grok-4.7 for code; it costs $2 / $6 per 1M input / output tokens below 200k prompt tokens ($4 / $12 at or above), so check cost after switching. Don't switch to grok-build-latest expecting the same model: xAI lists it as an alias of grok-4.5."
